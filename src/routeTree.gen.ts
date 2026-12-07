@@ -10,33 +10,625 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as R403RouteImport } from './routes/403'
+import { Route as R404RouteImport } from './routes/404'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SessionExpiredRouteImport } from './routes/session-expired'
+import { Route as ShopsRouteImport } from './routes/shops'
+import { Route as UnexpectedErrorRouteImport } from './routes/unexpected-error'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as AccountBookingsRouteImport } from './routes/account.bookings'
+import { Route as AccountNotificationsRouteImport } from './routes/account.notifications'
+import { Route as AccountProfileRouteImport } from './routes/account.profile'
+import { Route as AccountSupportRouteImport } from './routes/account.support'
+import { Route as AdminApprovalsRouteImport } from './routes/admin.approvals'
+import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
+import { Route as AdminOperationsRouteImport } from './routes/admin.operations'
+import { Route as AdminShopsRouteImport } from './routes/admin.shops'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as OwnerApprovalRouteImport } from './routes/owner.approval'
+import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
+import { Route as OwnerDashboardRouteImport } from './routes/owner.dashboard'
+import { Route as OwnerHolidaysRouteImport } from './routes/owner.holidays'
+import { Route as OwnerOnboardingRouteImport } from './routes/owner.onboarding'
+import { Route as OwnerProfileRouteImport } from './routes/owner.profile'
+import { Route as OwnerReviewsRouteImport } from './routes/owner.reviews'
+import { Route as OwnerServicesRouteImport } from './routes/owner.services'
+import { Route as OwnerSettingsRouteImport } from './routes/owner.settings'
+import { Route as OwnerStaffRouteImport } from './routes/owner.staff'
+import { Route as OwnerSupportRouteImport } from './routes/owner.support'
+import { Route as OwnerWalkInsRouteImport } from './routes/owner.walk-ins'
+import { Route as RegisterOwnerRouteImport } from './routes/register_.owner'
+import { Route as ShopsShopIdRouteImport } from './routes/shops_.$shopId'
+import { Route as StaffDashboardRouteImport } from './routes/staff.dashboard'
+import { Route as StaffLeaveRouteImport } from './routes/staff.leave'
+import { Route as StaffProfileRouteImport } from './routes/staff.profile'
+import { Route as AccountBookingsBookingIdRouteImport } from './routes/account.bookings_.$bookingId'
+import { Route as AdminApprovalsShopIdRouteImport } from './routes/admin.approvals_.$shopId'
+import { Route as BookingShopIdReviewRouteImport } from './routes/booking.$shopId.review'
+import { Route as BookingShopIdServicesRouteImport } from './routes/booking.$shopId.services'
+import { Route as BookingShopIdSlotRouteImport } from './routes/booking.$shopId.slot'
+import { Route as BookingConfirmationBookingIdRouteImport } from './routes/booking.confirmation.$bookingId'
+import { Route as OwnerBookingsBookingIdRouteImport } from './routes/owner.bookings_.$bookingId'
+import { Route as StaffBookingsBookingIdRouteImport } from './routes/staff.bookings_.$bookingId'
+import { Route as OwnerStaffStaffIdScheduleRouteImport } from './routes/owner.staff_.$staffId.schedule'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const R403Route = R403RouteImport.update({
+  id: '/403',
+  path: '/403',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R404Route = R404RouteImport.update({
+  id: '/404',
+  path: '/404',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SessionExpiredRoute = SessionExpiredRouteImport.update({
+  id: '/session-expired',
+  path: '/session-expired',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopsRoute = ShopsRouteImport.update({
+  id: '/shops',
+  path: '/shops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnexpectedErrorRoute = UnexpectedErrorRouteImport.update({
+  id: '/unexpected-error',
+  path: '/unexpected-error',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountBookingsRoute = AccountBookingsRouteImport.update({
+  id: '/account/bookings',
+  path: '/account/bookings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountNotificationsRoute = AccountNotificationsRouteImport.update({
+  id: '/account/notifications',
+  path: '/account/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountProfileRoute = AccountProfileRouteImport.update({
+  id: '/account/profile',
+  path: '/account/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountSupportRoute = AccountSupportRouteImport.update({
+  id: '/account/support',
+  path: '/account/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminApprovalsRoute = AdminApprovalsRouteImport.update({
+  id: '/admin/approvals',
+  path: '/admin/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminDashboardRoute = AdminDashboardRouteImport.update({
+  id: '/admin/dashboard',
+  path: '/admin/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminOperationsRoute = AdminOperationsRouteImport.update({
+  id: '/admin/operations',
+  path: '/admin/operations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminShopsRoute = AdminShopsRouteImport.update({
+  id: '/admin/shops',
+  path: '/admin/shops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerApprovalRoute = OwnerApprovalRouteImport.update({
+  id: '/owner/approval',
+  path: '/owner/approval',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerCalendarRoute = OwnerCalendarRouteImport.update({
+  id: '/owner/calendar',
+  path: '/owner/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerDashboardRoute = OwnerDashboardRouteImport.update({
+  id: '/owner/dashboard',
+  path: '/owner/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerHolidaysRoute = OwnerHolidaysRouteImport.update({
+  id: '/owner/holidays',
+  path: '/owner/holidays',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerOnboardingRoute = OwnerOnboardingRouteImport.update({
+  id: '/owner/onboarding',
+  path: '/owner/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerProfileRoute = OwnerProfileRouteImport.update({
+  id: '/owner/profile',
+  path: '/owner/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerReviewsRoute = OwnerReviewsRouteImport.update({
+  id: '/owner/reviews',
+  path: '/owner/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerServicesRoute = OwnerServicesRouteImport.update({
+  id: '/owner/services',
+  path: '/owner/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerSettingsRoute = OwnerSettingsRouteImport.update({
+  id: '/owner/settings',
+  path: '/owner/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerStaffRoute = OwnerStaffRouteImport.update({
+  id: '/owner/staff',
+  path: '/owner/staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerSupportRoute = OwnerSupportRouteImport.update({
+  id: '/owner/support',
+  path: '/owner/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerWalkInsRoute = OwnerWalkInsRouteImport.update({
+  id: '/owner/walk-ins',
+  path: '/owner/walk-ins',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterOwnerRoute = RegisterOwnerRouteImport.update({
+  id: '/register_/owner',
+  path: '/register/owner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopsShopIdRoute = ShopsShopIdRouteImport.update({
+  id: '/shops_/$shopId',
+  path: '/shops/$shopId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffDashboardRoute = StaffDashboardRouteImport.update({
+  id: '/staff/dashboard',
+  path: '/staff/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffLeaveRoute = StaffLeaveRouteImport.update({
+  id: '/staff/leave',
+  path: '/staff/leave',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffProfileRoute = StaffProfileRouteImport.update({
+  id: '/staff/profile',
+  path: '/staff/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountBookingsBookingIdRoute =
+  AccountBookingsBookingIdRouteImport.update({
+    id: '/account/bookings_/$bookingId',
+    path: '/account/bookings/$bookingId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AdminApprovalsShopIdRoute = AdminApprovalsShopIdRouteImport.update({
+  id: '/admin/approvals_/$shopId',
+  path: '/admin/approvals/$shopId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookingShopIdReviewRoute = BookingShopIdReviewRouteImport.update({
+  id: '/booking/$shopId/review',
+  path: '/booking/$shopId/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookingShopIdServicesRoute = BookingShopIdServicesRouteImport.update({
+  id: '/booking/$shopId/services',
+  path: '/booking/$shopId/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookingShopIdSlotRoute = BookingShopIdSlotRouteImport.update({
+  id: '/booking/$shopId/slot',
+  path: '/booking/$shopId/slot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BookingConfirmationBookingIdRoute =
+  BookingConfirmationBookingIdRouteImport.update({
+    id: '/booking/confirmation/$bookingId',
+    path: '/booking/confirmation/$bookingId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const OwnerBookingsBookingIdRoute = OwnerBookingsBookingIdRouteImport.update({
+  id: '/owner/bookings_/$bookingId',
+  path: '/owner/bookings/$bookingId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffBookingsBookingIdRoute = StaffBookingsBookingIdRouteImport.update({
+  id: '/staff/bookings_/$bookingId',
+  path: '/staff/bookings/$bookingId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerStaffStaffIdScheduleRoute =
+  OwnerStaffStaffIdScheduleRouteImport.update({
+    id: '/owner/staff_/$staffId/schedule',
+    path: '/owner/staff/$staffId/schedule',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/403': typeof R403Route
+  '/404': typeof R404Route
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/session-expired': typeof SessionExpiredRoute
+  '/shops': typeof ShopsRoute
+  '/unexpected-error': typeof UnexpectedErrorRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/account/bookings': typeof AccountBookingsRoute
+  '/account/notifications': typeof AccountNotificationsRoute
+  '/account/profile': typeof AccountProfileRoute
+  '/account/support': typeof AccountSupportRoute
+  '/admin/approvals': typeof AdminApprovalsRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/operations': typeof AdminOperationsRoute
+  '/admin/shops': typeof AdminShopsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/owner/approval': typeof OwnerApprovalRoute
+  '/owner/calendar': typeof OwnerCalendarRoute
+  '/owner/dashboard': typeof OwnerDashboardRoute
+  '/owner/holidays': typeof OwnerHolidaysRoute
+  '/owner/onboarding': typeof OwnerOnboardingRoute
+  '/owner/profile': typeof OwnerProfileRoute
+  '/owner/reviews': typeof OwnerReviewsRoute
+  '/owner/services': typeof OwnerServicesRoute
+  '/owner/settings': typeof OwnerSettingsRoute
+  '/owner/staff': typeof OwnerStaffRoute
+  '/owner/support': typeof OwnerSupportRoute
+  '/owner/walk-ins': typeof OwnerWalkInsRoute
+  '/register/owner': typeof RegisterOwnerRoute
+  '/shops/$shopId': typeof ShopsShopIdRoute
+  '/staff/dashboard': typeof StaffDashboardRoute
+  '/staff/leave': typeof StaffLeaveRoute
+  '/staff/profile': typeof StaffProfileRoute
+  '/account/bookings/$bookingId': typeof AccountBookingsBookingIdRoute
+  '/admin/approvals/$shopId': typeof AdminApprovalsShopIdRoute
+  '/booking/$shopId/review': typeof BookingShopIdReviewRoute
+  '/booking/$shopId/services': typeof BookingShopIdServicesRoute
+  '/booking/$shopId/slot': typeof BookingShopIdSlotRoute
+  '/booking/confirmation/$bookingId': typeof BookingConfirmationBookingIdRoute
+  '/owner/bookings/$bookingId': typeof OwnerBookingsBookingIdRoute
+  '/staff/bookings/$bookingId': typeof StaffBookingsBookingIdRoute
+  '/owner/staff/$staffId/schedule': typeof OwnerStaffStaffIdScheduleRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/403': typeof R403Route
+  '/404': typeof R404Route
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/session-expired': typeof SessionExpiredRoute
+  '/shops': typeof ShopsRoute
+  '/unexpected-error': typeof UnexpectedErrorRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/account/bookings': typeof AccountBookingsRoute
+  '/account/notifications': typeof AccountNotificationsRoute
+  '/account/profile': typeof AccountProfileRoute
+  '/account/support': typeof AccountSupportRoute
+  '/admin/approvals': typeof AdminApprovalsRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/operations': typeof AdminOperationsRoute
+  '/admin/shops': typeof AdminShopsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/owner/approval': typeof OwnerApprovalRoute
+  '/owner/calendar': typeof OwnerCalendarRoute
+  '/owner/dashboard': typeof OwnerDashboardRoute
+  '/owner/holidays': typeof OwnerHolidaysRoute
+  '/owner/onboarding': typeof OwnerOnboardingRoute
+  '/owner/profile': typeof OwnerProfileRoute
+  '/owner/reviews': typeof OwnerReviewsRoute
+  '/owner/services': typeof OwnerServicesRoute
+  '/owner/settings': typeof OwnerSettingsRoute
+  '/owner/staff': typeof OwnerStaffRoute
+  '/owner/support': typeof OwnerSupportRoute
+  '/owner/walk-ins': typeof OwnerWalkInsRoute
+  '/register/owner': typeof RegisterOwnerRoute
+  '/shops/$shopId': typeof ShopsShopIdRoute
+  '/staff/dashboard': typeof StaffDashboardRoute
+  '/staff/leave': typeof StaffLeaveRoute
+  '/staff/profile': typeof StaffProfileRoute
+  '/account/bookings/$bookingId': typeof AccountBookingsBookingIdRoute
+  '/admin/approvals/$shopId': typeof AdminApprovalsShopIdRoute
+  '/booking/$shopId/review': typeof BookingShopIdReviewRoute
+  '/booking/$shopId/services': typeof BookingShopIdServicesRoute
+  '/booking/$shopId/slot': typeof BookingShopIdSlotRoute
+  '/booking/confirmation/$bookingId': typeof BookingConfirmationBookingIdRoute
+  '/owner/bookings/$bookingId': typeof OwnerBookingsBookingIdRoute
+  '/staff/bookings/$bookingId': typeof StaffBookingsBookingIdRoute
+  '/owner/staff/$staffId/schedule': typeof OwnerStaffStaffIdScheduleRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/403': typeof R403Route
+  '/404': typeof R404Route
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/session-expired': typeof SessionExpiredRoute
+  '/shops': typeof ShopsRoute
+  '/unexpected-error': typeof UnexpectedErrorRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/account/bookings': typeof AccountBookingsRoute
+  '/account/notifications': typeof AccountNotificationsRoute
+  '/account/profile': typeof AccountProfileRoute
+  '/account/support': typeof AccountSupportRoute
+  '/admin/approvals': typeof AdminApprovalsRoute
+  '/admin/dashboard': typeof AdminDashboardRoute
+  '/admin/operations': typeof AdminOperationsRoute
+  '/admin/shops': typeof AdminShopsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/owner/approval': typeof OwnerApprovalRoute
+  '/owner/calendar': typeof OwnerCalendarRoute
+  '/owner/dashboard': typeof OwnerDashboardRoute
+  '/owner/holidays': typeof OwnerHolidaysRoute
+  '/owner/onboarding': typeof OwnerOnboardingRoute
+  '/owner/profile': typeof OwnerProfileRoute
+  '/owner/reviews': typeof OwnerReviewsRoute
+  '/owner/services': typeof OwnerServicesRoute
+  '/owner/settings': typeof OwnerSettingsRoute
+  '/owner/staff': typeof OwnerStaffRoute
+  '/owner/support': typeof OwnerSupportRoute
+  '/owner/walk-ins': typeof OwnerWalkInsRoute
+  '/register_/owner': typeof RegisterOwnerRoute
+  '/shops_/$shopId': typeof ShopsShopIdRoute
+  '/staff/dashboard': typeof StaffDashboardRoute
+  '/staff/leave': typeof StaffLeaveRoute
+  '/staff/profile': typeof StaffProfileRoute
+  '/account/bookings_/$bookingId': typeof AccountBookingsBookingIdRoute
+  '/admin/approvals_/$shopId': typeof AdminApprovalsShopIdRoute
+  '/booking/$shopId/review': typeof BookingShopIdReviewRoute
+  '/booking/$shopId/services': typeof BookingShopIdServicesRoute
+  '/booking/$shopId/slot': typeof BookingShopIdSlotRoute
+  '/booking/confirmation/$bookingId': typeof BookingConfirmationBookingIdRoute
+  '/owner/bookings_/$bookingId': typeof OwnerBookingsBookingIdRoute
+  '/staff/bookings_/$bookingId': typeof StaffBookingsBookingIdRoute
+  '/owner/staff_/$staffId/schedule': typeof OwnerStaffStaffIdScheduleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/403'
+    | '/404'
+    | '/forgot-password'
+    | '/login'
+    | '/register'
+    | '/reset-password'
+    | '/session-expired'
+    | '/shops'
+    | '/unexpected-error'
+    | '/verify-email'
+    | '/account/bookings'
+    | '/account/notifications'
+    | '/account/profile'
+    | '/account/support'
+    | '/admin/approvals'
+    | '/admin/dashboard'
+    | '/admin/operations'
+    | '/admin/shops'
+    | '/admin/users'
+    | '/owner/approval'
+    | '/owner/calendar'
+    | '/owner/dashboard'
+    | '/owner/holidays'
+    | '/owner/onboarding'
+    | '/owner/profile'
+    | '/owner/reviews'
+    | '/owner/services'
+    | '/owner/settings'
+    | '/owner/staff'
+    | '/owner/support'
+    | '/owner/walk-ins'
+    | '/register/owner'
+    | '/shops/$shopId'
+    | '/staff/dashboard'
+    | '/staff/leave'
+    | '/staff/profile'
+    | '/account/bookings/$bookingId'
+    | '/admin/approvals/$shopId'
+    | '/booking/$shopId/review'
+    | '/booking/$shopId/services'
+    | '/booking/$shopId/slot'
+    | '/booking/confirmation/$bookingId'
+    | '/owner/bookings/$bookingId'
+    | '/staff/bookings/$bookingId'
+    | '/owner/staff/$staffId/schedule'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/403'
+    | '/404'
+    | '/forgot-password'
+    | '/login'
+    | '/register'
+    | '/reset-password'
+    | '/session-expired'
+    | '/shops'
+    | '/unexpected-error'
+    | '/verify-email'
+    | '/account/bookings'
+    | '/account/notifications'
+    | '/account/profile'
+    | '/account/support'
+    | '/admin/approvals'
+    | '/admin/dashboard'
+    | '/admin/operations'
+    | '/admin/shops'
+    | '/admin/users'
+    | '/owner/approval'
+    | '/owner/calendar'
+    | '/owner/dashboard'
+    | '/owner/holidays'
+    | '/owner/onboarding'
+    | '/owner/profile'
+    | '/owner/reviews'
+    | '/owner/services'
+    | '/owner/settings'
+    | '/owner/staff'
+    | '/owner/support'
+    | '/owner/walk-ins'
+    | '/register/owner'
+    | '/shops/$shopId'
+    | '/staff/dashboard'
+    | '/staff/leave'
+    | '/staff/profile'
+    | '/account/bookings/$bookingId'
+    | '/admin/approvals/$shopId'
+    | '/booking/$shopId/review'
+    | '/booking/$shopId/services'
+    | '/booking/$shopId/slot'
+    | '/booking/confirmation/$bookingId'
+    | '/owner/bookings/$bookingId'
+    | '/staff/bookings/$bookingId'
+    | '/owner/staff/$staffId/schedule'
+  id:
+    | '__root__'
+    | '/'
+    | '/403'
+    | '/404'
+    | '/forgot-password'
+    | '/login'
+    | '/register'
+    | '/reset-password'
+    | '/session-expired'
+    | '/shops'
+    | '/unexpected-error'
+    | '/verify-email'
+    | '/account/bookings'
+    | '/account/notifications'
+    | '/account/profile'
+    | '/account/support'
+    | '/admin/approvals'
+    | '/admin/dashboard'
+    | '/admin/operations'
+    | '/admin/shops'
+    | '/admin/users'
+    | '/owner/approval'
+    | '/owner/calendar'
+    | '/owner/dashboard'
+    | '/owner/holidays'
+    | '/owner/onboarding'
+    | '/owner/profile'
+    | '/owner/reviews'
+    | '/owner/services'
+    | '/owner/settings'
+    | '/owner/staff'
+    | '/owner/support'
+    | '/owner/walk-ins'
+    | '/register_/owner'
+    | '/shops_/$shopId'
+    | '/staff/dashboard'
+    | '/staff/leave'
+    | '/staff/profile'
+    | '/account/bookings_/$bookingId'
+    | '/admin/approvals_/$shopId'
+    | '/booking/$shopId/review'
+    | '/booking/$shopId/services'
+    | '/booking/$shopId/slot'
+    | '/booking/confirmation/$bookingId'
+    | '/owner/bookings_/$bookingId'
+    | '/staff/bookings_/$bookingId'
+    | '/owner/staff_/$staffId/schedule'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  R403Route: typeof R403Route
+  R404Route: typeof R404Route
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SessionExpiredRoute: typeof SessionExpiredRoute
+  ShopsRoute: typeof ShopsRoute
+  UnexpectedErrorRoute: typeof UnexpectedErrorRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
+  AccountBookingsRoute: typeof AccountBookingsRoute
+  AccountNotificationsRoute: typeof AccountNotificationsRoute
+  AccountProfileRoute: typeof AccountProfileRoute
+  AccountSupportRoute: typeof AccountSupportRoute
+  AdminApprovalsRoute: typeof AdminApprovalsRoute
+  AdminDashboardRoute: typeof AdminDashboardRoute
+  AdminOperationsRoute: typeof AdminOperationsRoute
+  AdminShopsRoute: typeof AdminShopsRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  OwnerApprovalRoute: typeof OwnerApprovalRoute
+  OwnerCalendarRoute: typeof OwnerCalendarRoute
+  OwnerDashboardRoute: typeof OwnerDashboardRoute
+  OwnerHolidaysRoute: typeof OwnerHolidaysRoute
+  OwnerOnboardingRoute: typeof OwnerOnboardingRoute
+  OwnerProfileRoute: typeof OwnerProfileRoute
+  OwnerReviewsRoute: typeof OwnerReviewsRoute
+  OwnerServicesRoute: typeof OwnerServicesRoute
+  OwnerSettingsRoute: typeof OwnerSettingsRoute
+  OwnerStaffRoute: typeof OwnerStaffRoute
+  OwnerSupportRoute: typeof OwnerSupportRoute
+  OwnerWalkInsRoute: typeof OwnerWalkInsRoute
+  RegisterOwnerRoute: typeof RegisterOwnerRoute
+  ShopsShopIdRoute: typeof ShopsShopIdRoute
+  StaffDashboardRoute: typeof StaffDashboardRoute
+  StaffLeaveRoute: typeof StaffLeaveRoute
+  StaffProfileRoute: typeof StaffProfileRoute
+  AccountBookingsBookingIdRoute: typeof AccountBookingsBookingIdRoute
+  AdminApprovalsShopIdRoute: typeof AdminApprovalsShopIdRoute
+  BookingShopIdReviewRoute: typeof BookingShopIdReviewRoute
+  BookingShopIdServicesRoute: typeof BookingShopIdServicesRoute
+  BookingShopIdSlotRoute: typeof BookingShopIdSlotRoute
+  BookingConfirmationBookingIdRoute: typeof BookingConfirmationBookingIdRoute
+  OwnerBookingsBookingIdRoute: typeof OwnerBookingsBookingIdRoute
+  StaffBookingsBookingIdRoute: typeof StaffBookingsBookingIdRoute
+  OwnerStaffStaffIdScheduleRoute: typeof OwnerStaffStaffIdScheduleRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +640,371 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/403': {
+      id: '/403'
+      path: '/403'
+      fullPath: '/403'
+      preLoaderRoute: typeof R403RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/404': {
+      id: '/404'
+      path: '/404'
+      fullPath: '/404'
+      preLoaderRoute: typeof R404RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/session-expired': {
+      id: '/session-expired'
+      path: '/session-expired'
+      fullPath: '/session-expired'
+      preLoaderRoute: typeof SessionExpiredRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shops': {
+      id: '/shops'
+      path: '/shops'
+      fullPath: '/shops'
+      preLoaderRoute: typeof ShopsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unexpected-error': {
+      id: '/unexpected-error'
+      path: '/unexpected-error'
+      fullPath: '/unexpected-error'
+      preLoaderRoute: typeof UnexpectedErrorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/bookings': {
+      id: '/account/bookings'
+      path: '/account/bookings'
+      fullPath: '/account/bookings'
+      preLoaderRoute: typeof AccountBookingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/notifications': {
+      id: '/account/notifications'
+      path: '/account/notifications'
+      fullPath: '/account/notifications'
+      preLoaderRoute: typeof AccountNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/profile': {
+      id: '/account/profile'
+      path: '/account/profile'
+      fullPath: '/account/profile'
+      preLoaderRoute: typeof AccountProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/support': {
+      id: '/account/support'
+      path: '/account/support'
+      fullPath: '/account/support'
+      preLoaderRoute: typeof AccountSupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/approvals': {
+      id: '/admin/approvals'
+      path: '/admin/approvals'
+      fullPath: '/admin/approvals'
+      preLoaderRoute: typeof AdminApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/dashboard': {
+      id: '/admin/dashboard'
+      path: '/admin/dashboard'
+      fullPath: '/admin/dashboard'
+      preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/operations': {
+      id: '/admin/operations'
+      path: '/admin/operations'
+      fullPath: '/admin/operations'
+      preLoaderRoute: typeof AdminOperationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/shops': {
+      id: '/admin/shops'
+      path: '/admin/shops'
+      fullPath: '/admin/shops'
+      preLoaderRoute: typeof AdminShopsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/approval': {
+      id: '/owner/approval'
+      path: '/owner/approval'
+      fullPath: '/owner/approval'
+      preLoaderRoute: typeof OwnerApprovalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/calendar': {
+      id: '/owner/calendar'
+      path: '/owner/calendar'
+      fullPath: '/owner/calendar'
+      preLoaderRoute: typeof OwnerCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/dashboard': {
+      id: '/owner/dashboard'
+      path: '/owner/dashboard'
+      fullPath: '/owner/dashboard'
+      preLoaderRoute: typeof OwnerDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/holidays': {
+      id: '/owner/holidays'
+      path: '/owner/holidays'
+      fullPath: '/owner/holidays'
+      preLoaderRoute: typeof OwnerHolidaysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/onboarding': {
+      id: '/owner/onboarding'
+      path: '/owner/onboarding'
+      fullPath: '/owner/onboarding'
+      preLoaderRoute: typeof OwnerOnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/profile': {
+      id: '/owner/profile'
+      path: '/owner/profile'
+      fullPath: '/owner/profile'
+      preLoaderRoute: typeof OwnerProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/reviews': {
+      id: '/owner/reviews'
+      path: '/owner/reviews'
+      fullPath: '/owner/reviews'
+      preLoaderRoute: typeof OwnerReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/services': {
+      id: '/owner/services'
+      path: '/owner/services'
+      fullPath: '/owner/services'
+      preLoaderRoute: typeof OwnerServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/settings': {
+      id: '/owner/settings'
+      path: '/owner/settings'
+      fullPath: '/owner/settings'
+      preLoaderRoute: typeof OwnerSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/staff': {
+      id: '/owner/staff'
+      path: '/owner/staff'
+      fullPath: '/owner/staff'
+      preLoaderRoute: typeof OwnerStaffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/support': {
+      id: '/owner/support'
+      path: '/owner/support'
+      fullPath: '/owner/support'
+      preLoaderRoute: typeof OwnerSupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/walk-ins': {
+      id: '/owner/walk-ins'
+      path: '/owner/walk-ins'
+      fullPath: '/owner/walk-ins'
+      preLoaderRoute: typeof OwnerWalkInsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register_/owner': {
+      id: '/register_/owner'
+      path: '/register/owner'
+      fullPath: '/register/owner'
+      preLoaderRoute: typeof RegisterOwnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shops_/$shopId': {
+      id: '/shops_/$shopId'
+      path: '/shops/$shopId'
+      fullPath: '/shops/$shopId'
+      preLoaderRoute: typeof ShopsShopIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff/dashboard': {
+      id: '/staff/dashboard'
+      path: '/staff/dashboard'
+      fullPath: '/staff/dashboard'
+      preLoaderRoute: typeof StaffDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff/leave': {
+      id: '/staff/leave'
+      path: '/staff/leave'
+      fullPath: '/staff/leave'
+      preLoaderRoute: typeof StaffLeaveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff/profile': {
+      id: '/staff/profile'
+      path: '/staff/profile'
+      fullPath: '/staff/profile'
+      preLoaderRoute: typeof StaffProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/bookings_/$bookingId': {
+      id: '/account/bookings_/$bookingId'
+      path: '/account/bookings/$bookingId'
+      fullPath: '/account/bookings/$bookingId'
+      preLoaderRoute: typeof AccountBookingsBookingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/approvals_/$shopId': {
+      id: '/admin/approvals_/$shopId'
+      path: '/admin/approvals/$shopId'
+      fullPath: '/admin/approvals/$shopId'
+      preLoaderRoute: typeof AdminApprovalsShopIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/booking/$shopId/review': {
+      id: '/booking/$shopId/review'
+      path: '/booking/$shopId/review'
+      fullPath: '/booking/$shopId/review'
+      preLoaderRoute: typeof BookingShopIdReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/booking/$shopId/services': {
+      id: '/booking/$shopId/services'
+      path: '/booking/$shopId/services'
+      fullPath: '/booking/$shopId/services'
+      preLoaderRoute: typeof BookingShopIdServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/booking/$shopId/slot': {
+      id: '/booking/$shopId/slot'
+      path: '/booking/$shopId/slot'
+      fullPath: '/booking/$shopId/slot'
+      preLoaderRoute: typeof BookingShopIdSlotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/booking/confirmation/$bookingId': {
+      id: '/booking/confirmation/$bookingId'
+      path: '/booking/confirmation/$bookingId'
+      fullPath: '/booking/confirmation/$bookingId'
+      preLoaderRoute: typeof BookingConfirmationBookingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/bookings_/$bookingId': {
+      id: '/owner/bookings_/$bookingId'
+      path: '/owner/bookings/$bookingId'
+      fullPath: '/owner/bookings/$bookingId'
+      preLoaderRoute: typeof OwnerBookingsBookingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff/bookings_/$bookingId': {
+      id: '/staff/bookings_/$bookingId'
+      path: '/staff/bookings/$bookingId'
+      fullPath: '/staff/bookings/$bookingId'
+      preLoaderRoute: typeof StaffBookingsBookingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner/staff_/$staffId/schedule': {
+      id: '/owner/staff_/$staffId/schedule'
+      path: '/owner/staff/$staffId/schedule'
+      fullPath: '/owner/staff/$staffId/schedule'
+      preLoaderRoute: typeof OwnerStaffStaffIdScheduleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  R403Route: R403Route,
+  R404Route: R404Route,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SessionExpiredRoute: SessionExpiredRoute,
+  ShopsRoute: ShopsRoute,
+  UnexpectedErrorRoute: UnexpectedErrorRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
+  AccountBookingsRoute: AccountBookingsRoute,
+  AccountNotificationsRoute: AccountNotificationsRoute,
+  AccountProfileRoute: AccountProfileRoute,
+  AccountSupportRoute: AccountSupportRoute,
+  AdminApprovalsRoute: AdminApprovalsRoute,
+  AdminDashboardRoute: AdminDashboardRoute,
+  AdminOperationsRoute: AdminOperationsRoute,
+  AdminShopsRoute: AdminShopsRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  OwnerApprovalRoute: OwnerApprovalRoute,
+  OwnerCalendarRoute: OwnerCalendarRoute,
+  OwnerDashboardRoute: OwnerDashboardRoute,
+  OwnerHolidaysRoute: OwnerHolidaysRoute,
+  OwnerOnboardingRoute: OwnerOnboardingRoute,
+  OwnerProfileRoute: OwnerProfileRoute,
+  OwnerReviewsRoute: OwnerReviewsRoute,
+  OwnerServicesRoute: OwnerServicesRoute,
+  OwnerSettingsRoute: OwnerSettingsRoute,
+  OwnerStaffRoute: OwnerStaffRoute,
+  OwnerSupportRoute: OwnerSupportRoute,
+  OwnerWalkInsRoute: OwnerWalkInsRoute,
+  RegisterOwnerRoute: RegisterOwnerRoute,
+  ShopsShopIdRoute: ShopsShopIdRoute,
+  StaffDashboardRoute: StaffDashboardRoute,
+  StaffLeaveRoute: StaffLeaveRoute,
+  StaffProfileRoute: StaffProfileRoute,
+  AccountBookingsBookingIdRoute: AccountBookingsBookingIdRoute,
+  AdminApprovalsShopIdRoute: AdminApprovalsShopIdRoute,
+  BookingShopIdReviewRoute: BookingShopIdReviewRoute,
+  BookingShopIdServicesRoute: BookingShopIdServicesRoute,
+  BookingShopIdSlotRoute: BookingShopIdSlotRoute,
+  BookingConfirmationBookingIdRoute: BookingConfirmationBookingIdRoute,
+  OwnerBookingsBookingIdRoute: OwnerBookingsBookingIdRoute,
+  StaffBookingsBookingIdRoute: StaffBookingsBookingIdRoute,
+  OwnerStaffStaffIdScheduleRoute: OwnerStaffStaffIdScheduleRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

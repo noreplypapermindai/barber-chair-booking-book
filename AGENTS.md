@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep TanStack Start file routes and the existing query provider; the hosted template requires this routing stack rather than React Router or a new SPA bootstrap.
+- Route files are thin lazy-split surfaces; business screens live in feature modules so the same domain actions and shared role layouts are reused.
+- Keep synthetic browser persistence behind the typed API adapter and validate every mock mutation in the domain engine; route guards alone are not resource authorization.
+- HTTP mode must never read or write the synthetic domain store; incomplete production operations must fail explicitly until the Spring Boot contracts are implemented.
+- Store all monetary amounts as integer paise and snapshot services into appointments; service edits must not rewrite historical totals or durations.
+- Keep colors, typography and layout styles in the shared design system and media in asset pointers; avoid per-screen visual values and binary repository growth.

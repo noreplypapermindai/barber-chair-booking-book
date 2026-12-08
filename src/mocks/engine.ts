@@ -1,4 +1,4 @@
-import type { State, Command, Shop, Booking, Status, Slot, Filters, Page } from '@/lib/api/contracts';
+import type { State, Command, Shop, Booking, Status, Slot, Filters, Page, DayHours } from '@/lib/api/contracts';
 import { nextDate, indiaDate, formatDate, formatTime } from '@/config/brand';
 export class DomainError extends Error { constructor(public code:string,message:string) {super(message);this.name='DomainError';} }
 const fail = (message:string,code='VALIDATION'):never => {throw new DomainError(code,message);};
@@ -18,20 +18,27 @@ export function listShops(s:State,f:Filters={}):Page<Shop> {
  if(f.sort==='price-high')rows.sort((a,b)=>min(b)-min(a));
  const page=f.page??0;return {items:rows.slice(page*12,(page+1)*12),page,size:12,totalElements:rows.length,hasNext:(page+1)*12<rows.length};
 }
-export function isOpen(shop:Shop,now=new Date()) {const hour=Number(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}).format(now));return shop.operational==='ACTIVE'&&hour>=shop.start&&hour<shop.end;}
+export const weekday=(date:string)=>new Date(`${date}T12:00:00+05:30`).getUTCDay();
+export const defaultWeek=(start:number,end:number):DayHours[]=>Array.from({length:7},()=>({open:true,start,end,breakStart:null,breakEnd:null}));
+export function dayHours(x:{start:number;end:number;hours?:DayHours[]},date:string):DayHours {return x.hours?.[weekday(date)]??{open:true,start:x.start,end:x.end,breakStart:null,breakEnd:null};}
+const badWeek=(w:DayHours[]|undefined)=>!!w&&(w.length!==7||w.some(d=>d.open&&(d.start>=d.end||((d.breakStart===null)!==(d.breakEnd===null))||(d.breakStart!==null&&d.breakEnd!==null&&(d.breakStart>=d.breakEnd||d.breakStart<d.start||d.breakEnd>d.end)))));
+export const describeDay=(d:DayHours|undefined)=>!d||!d.open?'Closed':`${d.start}:00 – ${d.end}:00${d.breakStart!==null&&d.breakEnd!==null?` · break ${d.breakStart}:00–${d.breakEnd}:00`:''}`;
+export function isOpen(shop:Shop,now=new Date()) {const today=dayHours(shop,indiaDate(now));const hour=Number(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}).format(now));return shop.operational==='ACTIVE'&&today.open&&hour>=today.start&&hour<today.end&&!(today.breakStart!==null&&today.breakEnd!==null&&hour>=today.breakStart&&hour<today.breakEnd);}
 export function availability(s:State,shopId:number,serviceIds:number[],date:string,staffId:number|null=null,now=new Date(),ignoreBooking=''):Slot[] {
  const shop=s.shops.find(x=>x.id===shopId);if(!shop||shop.approval!=='APPROVED'||shop.operational!=='ACTIVE'||!serviceIds.length)return [];
  const selected=shop.services.filter(x=>x.active&&serviceIds.includes(x.id));if(selected.length!==new Set(serviceIds).size)return [];
  if(date<indiaDate(now)||date>nextDate(shop.window-1))return [];
  const duration=selected.reduce((a,v)=>a+v.minutes,0);
  const eligible=s.staff.filter(x=>x.shopId===shopId&&x.active&&(!staffId||x.id===staffId)&&selected.every(v=>x.serviceIds.includes(v.id)));
- const slots:Slot[]=[];
- for(let m=shop.start*60;m+duration<=shop.end*60;m+=15) {
+ const slots:Slot[]=[];const open=dayHours(shop,date);if(!open.open)return [];
+ const onBreak=(d:DayHours,m:number)=>d.breakStart!==null&&d.breakEnd!==null&&m<d.breakEnd*60&&m+duration>d.breakStart*60;
+ for(let m=open.start*60;m+duration<=open.end*60;m+=15) {
+  if(onBreak(open,m))continue;
   const startAt=`${date}T${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}:00+05:30`;
   if(new Date(startAt).getTime()<now.getTime()+shop.notice*60000)continue;
   const endAt=new Date(new Date(startAt).getTime()+duration*60000).toISOString();
   const occupiedEnd=new Date(new Date(endAt).getTime()+shop.buffer*60000).toISOString();
-  const ids=eligible.filter(st=>m>=st.start*60&&m+duration+shop.buffer<=st.end*60&&!s.bookings.some(b=>b.id!==ignoreBooking&&b.staffId===st.id&&!terminal.includes(b.status)&&overlap(startAt,occupiedEnd,b.startAt,b.occupiedEnd))&&!s.blocks.some(b=>b.status==='APPROVED'&&b.shopId===shopId&&(!b.staffId||b.staffId===st.id)&&overlap(startAt,occupiedEnd,b.startAt,b.endAt))).map(st=>st.id);
+  const ids=eligible.filter(st=>{const h=dayHours(st,date);return h.open&&m>=h.start*60&&m+duration+shop.buffer<=h.end*60&&!onBreak(h,m);}).filter(st=>!s.bookings.some(b=>b.id!==ignoreBooking&&b.staffId===st.id&&!terminal.includes(b.status)&&overlap(startAt,occupiedEnd,b.startAt,b.occupiedEnd))&&!s.blocks.some(b=>b.status==='APPROVED'&&b.shopId===shopId&&(!b.staffId||b.staffId===st.id)&&overlap(startAt,occupiedEnd,b.startAt,b.endAt))).map(st=>st.id);
   if(ids.length)slots.push({startAt,endAt,eligibleStaffIds:ids});
  }
  return slots;
@@ -46,6 +53,7 @@ export function execute(input:State,c:Command):State {
  if(c.kind==='demoLogin'){const user=s.users.find(x=>x.role===c.role&&x.active);s.sessionId=user?.id??null;return s;}
  if(c.kind==='logout'){s.sessionId=null;return s;}
  if(c.kind==='register'){if(s.users.some(x=>x.email===c.email))fail('This demo email is already registered.');if(c.password.length<8)fail('Use at least 8 characters.');s.users.push({id:Math.max(...s.users.map(x=>x.id))+1,name:c.name,email:c.email,password:c.password,role:c.role,shopIds:[],staffId:null,active:true,phone:'',preferences:true});return s;}
+ if(c.kind==='resetPassword'){if(c.password.length<8)fail('Use at least 8 characters.');const user=s.users.find(x=>x.email.toLowerCase()===c.email.toLowerCase());if(user)user.password=c.password;return s;}
  if(!u)return fail('Sign in to continue.','UNAUTHORIZED');
  switch(c.kind) {
  case 'book': {
@@ -83,15 +91,16 @@ export function execute(input:State,c:Command):State {
   if((c.approval&&['REJECTED','CHANGES_REQUESTED'].includes(c.approval)||c.operational==='SUSPENDED')&&!c.reason.trim())fail('A reason is required.');
   if(c.approval)shop.approval=c.approval;if(c.operational)shop.operational=c.operational;shop.reason=c.reason;shop.history.push(`${timestamp}|${c.approval??c.operational}: ${c.reason}`);s.audit.unshift(`${shop.name}: ${c.approval??c.operational} — ${u.name}`);break;
  }
- case 'saveShop': {if(u.role!=='OWNER')fail('Only an owner can edit a salon.');const old=s.shops.find(x=>x.id===c.shop.id);if(old)assertOwner(s,old.id);if(c.shop.start>=c.shop.end||c.shop.window<1||c.shop.window>15||c.shop.notice<15||c.shop.buffer<0)fail('Check hours, booking window (1–15 days), notice (at least 15 minutes) and buffer.');const value={...c.shop,ownerId:u.id};if(old)s.shops=s.shops.map(x=>x.id===value.id?value:x);else{s.shops.push(value);u.shopIds.push(value.id);}break;}
+ case 'saveShop': {if(u.role!=='OWNER')fail('Only an owner can edit a salon.');const old=s.shops.find(x=>x.id===c.shop.id);if(old)assertOwner(s,old.id);if(c.shop.start>=c.shop.end||c.shop.window<1||c.shop.window>15||c.shop.notice<15||c.shop.buffer<0||badWeek(c.shop.hours))fail('Check hours, booking window (1–15 days), notice (at least 15 minutes) and buffer.');const value={...c.shop,ownerId:u.id};if(old)s.shops=s.shops.map(x=>x.id===value.id?value:x);else{s.shops.push(value);u.shopIds.push(value.id);}break;}
  case 'saveService': {assertOwner(s,c.shopId);const shop=s.shops.find(x=>x.id===c.shopId);if(c.service.price<=0||c.service.minutes<=0)fail('Price and duration must be positive.');if(shop){const found=shop.services.some(x=>x.id===c.service.id);shop.services=found?shop.services.map(x=>x.id===c.service.id?c.service:x):[...shop.services,c.service];}break;}
- case 'saveStaff': {assertOwner(s,c.staff.shopId);const shop=s.shops.find(x=>x.id===c.staff.shopId);if(!shop||c.staff.start<shop.start||c.staff.end>shop.end||c.staff.start>=c.staff.end)fail('Staff hours must fit inside salon hours.');s.staff=s.staff.some(x=>x.id===c.staff.id)?s.staff.map(x=>x.id===c.staff.id?c.staff:x):[...s.staff,c.staff];break;}
- case 'block': {const b=c.block;if(u.role==='STAFF'){if(b.staffId!==u.staffId||!u.shopIds.includes(b.shopId))fail('You can only request your own leave.');b.status='PENDING';}else assertOwner(s,b.shopId);if(new Date(b.startAt)>=new Date(b.endAt))fail('End must be after start.');const conflicts=s.bookings.filter(x=>x.shopId===b.shopId&&(!b.staffId||b.staffId===x.staffId)&&!terminal.includes(x.status)&&overlap(b.startAt,b.endAt,x.startAt,x.occupiedEnd));if(b.status==='APPROVED'&&conflicts.length)fail(`${conflicts.length} appointment conflict(s). Resolve these before applying the block.`,'CONFLICT');s.blocks.push(b);break;}
+ case 'saveStaff': {assertOwner(s,c.staff.shopId);const shop=s.shops.find(x=>x.id===c.staff.shopId);if(!shop||c.staff.start<shop.start||c.staff.end>shop.end||c.staff.start>=c.staff.end)fail('Staff hours must fit inside salon hours.');if(badWeek(c.staff.hours))fail('Check each working day: start before end, and breaks inside working hours.');if(c.staff.email&&!s.users.some(x=>x.staffId===c.staff.id)){if(s.users.some(x=>x.email.toLowerCase()===c.staff.email?.toLowerCase()))fail('This demo email is already registered.');s.users.push({id:Math.max(...s.users.map(x=>x.id))+1,name:c.staff.name,email:c.staff.email,password:'Demo123!',role:'STAFF',shopIds:[c.staff.shopId],staffId:c.staff.id,active:true,phone:'',preferences:true});s.audit.unshift(`Simulated staff invitation: ${c.staff.name}`);}s.staff=s.staff.some(x=>x.id===c.staff.id)?s.staff.map(x=>x.id===c.staff.id?c.staff:x):[...s.staff,c.staff];break;}
+ case 'block': {const b=c.block;if(u.role==='STAFF'){if(b.staffId!==u.staffId||!u.shopIds.includes(b.shopId))fail('You can only request your own leave.');b.status='PENDING';}else assertOwner(s,b.shopId);if(new Date(b.startAt)>=new Date(b.endAt))fail('End must be after start.');const conflicts=s.bookings.filter(x=>x.shopId===b.shopId&&(!b.staffId||b.staffId===x.staffId)&&!terminal.includes(x.status)&&overlap(b.startAt,b.endAt,x.startAt,x.occupiedEnd));if(b.status==='APPROVED'&&conflicts.length)fail(`${conflicts.length} appointment conflict(s). Resolve these before applying the block.`,'CONFLICT');if(!b.reason.trim())fail('Give a reason for this block.');{const old=s.blocks.find(x=>x.id===b.id);if(old){if(u.role!=='OWNER'||old.shopId!==b.shopId)fail('Only the owner can edit this block.','FORBIDDEN');s.blocks=s.blocks.map(x=>x.id===b.id?b:x);}else s.blocks.push(b);}break;}
+ case 'removeBlock': {const b=s.blocks.find(x=>x.id===c.id);if(!b)break;if(u.role==='STAFF'){if(b.staffId!==u.staffId||b.status!=='PENDING')fail('You can only withdraw your own pending request.','FORBIDDEN');}else assertOwner(s,b.shopId);s.blocks=s.blocks.filter(x=>x.id!==c.id);break;}
  case 'blockDecision': {const b=s.blocks.find(x=>x.id===c.id);if(!b)break;assertOwner(s,b.shopId);if(c.status==='APPROVED'&&s.bookings.some(x=>x.shopId===b.shopId&&(!b.staffId||b.staffId===x.staffId)&&!terminal.includes(x.status)&&overlap(b.startAt,b.endAt,x.startAt,x.occupiedEnd)))fail('Resolve appointment conflicts before approving leave.');b.status=c.status;break;}
  case 'profile':u.name=c.name;u.phone=c.phone;u.preferences=c.preferences;break;
  case 'password':if(c.current!==u.password)fail('Current demo password is incorrect.');if(c.password.length<8)fail('Use at least 8 characters.');u.password=c.password;break;
  case 'readNotice':s.notices.filter(n=>n.userId===u.id&&(c.id==='all'||n.id===c.id)).forEach(n=>n.read=true);break;
- case 'ticket':if(!c.subject.trim()||!c.description.trim())fail('Enter a subject and description.');s.tickets.unshift({id:uid(),userId:u.id,subject:c.subject,category:c.category,description:c.description,status:'OPEN',resolution:'',date:timestamp});break;
+ case 'ticket':if(!c.subject.trim()||!c.description.trim())fail('Enter a subject and description.');if(c.bookingId)authorizedBooking(s,c.bookingId);s.tickets.unshift({id:uid(),userId:u.id,subject:c.subject,category:c.category,description:c.description,status:'OPEN',resolution:'',date:timestamp,...(c.bookingId?{bookingId:c.bookingId}:{})});break;
  case 'resolveTicket':if(u.role!=='ADMIN')fail('Only an administrator can resolve tickets.');if(!c.resolution.trim())fail('Add a resolution note.');{const t=s.tickets.find(x=>x.id===c.id);if(t){t.status='RESOLVED';t.resolution=c.resolution;}}break;
  case 'moderateReview':if(u.role!=='ADMIN')fail('Only an administrator can moderate.');if(!c.reason.trim())fail('Give a moderation reason.');{const r=s.reviews.find(x=>x.id===c.id);if(r)r.hidden=true;s.audit.unshift(`Review moderated: ${c.reason}`);}break;
  case 'userStatus':if(u.role!=='ADMIN'||u.id===c.id)fail('This action is not permitted; you cannot suspend yourself.');if(!c.reason.trim())fail('Give a reason.');{const target=s.users.find(x=>x.id===c.id);if(target)target.active=c.active;s.audit.unshift(`User ${c.id}: ${c.active?'reactivated':'suspended'} — ${c.reason}`);}break;

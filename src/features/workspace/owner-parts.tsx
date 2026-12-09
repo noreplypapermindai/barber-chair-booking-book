@@ -24,6 +24,7 @@ export function WeekHoursEditor({ value, base, onChange, label }: { value: DayHo
   return (
     <fieldset className="week-editor">
       <legend>{label}</legend>
+      <div className="week-row week-head" aria-hidden><span>Day</span><span>Opens</span><span>Closes</span><span>Break from</span><span>Break to</span><span /></div>
       {order.map((i) => {
         const d = week[i];
         if (!d) return null;
@@ -38,8 +39,8 @@ export function WeekHoursEditor({ value, base, onChange, label }: { value: DayHo
               <>
                 <input className="form-input" type="number" min={0} max={23} aria-label={`${name} start hour`} value={d.start} onChange={(e) => set(i, { start: Number(e.target.value) })} />
                 <input className="form-input" type="number" min={1} max={24} aria-label={`${name} end hour`} value={d.end} onChange={(e) => set(i, { end: Number(e.target.value) })} />
-                <input className="form-input" type="number" min={0} max={23} placeholder="Break from" aria-label={`${name} break start hour`} value={d.breakStart ?? ''} onChange={(e) => set(i, { breakStart: num(e.target.value) })} />
-                <input className="form-input" type="number" min={1} max={24} placeholder="Break to" aria-label={`${name} break end hour`} value={d.breakEnd ?? ''} onChange={(e) => set(i, { breakEnd: num(e.target.value) })} />
+                <input className="form-input" type="number" min={0} max={23} placeholder="—" aria-label={`${name} break start hour`} value={d.breakStart ?? ''} onChange={(e) => set(i, { breakStart: num(e.target.value) })} />
+                <input className="form-input" type="number" min={1} max={24} placeholder="—" aria-label={`${name} break end hour`} value={d.breakEnd ?? ''} onChange={(e) => set(i, { breakEnd: num(e.target.value) })} />
                 <Button type="button" variant="outline" size="sm" aria-label={`Copy ${name} to every day`} onClick={() => onChange(week.map(() => ({ ...d })))}>
                   <Copy />Copy to all
                 </Button>
@@ -107,7 +108,7 @@ export function GalleryEditor({ shop, onChange }: { shop: Shop; onChange: (galle
       <ul className="gallery-editor">
         {gallery.map((key, i) => (
           <li key={`${i}-${key.slice(0, 24)}`}>
-            <img src={urls[i]} alt={`Salon photo ${i + 1}${i === 0 ? ' (cover)' : ''}`} width={300} height={225} loading="lazy" />
+            <img src={urls[i]} alt={`Salon photo ${i + 1}${i === 0 ? ' (cover)' : ''}`} width={300} height={225} />
             <span className="status">{i === 0 ? 'Cover photo' : `Photo ${i + 1}`}</span>
             <div className="record-actions">
               <Button type="button" variant="outline" size="sm" aria-label={`Move photo ${i + 1} earlier`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>

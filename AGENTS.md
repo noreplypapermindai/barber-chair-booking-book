@@ -36,3 +36,4 @@ use the editor.
 - HTTP mode must never read or write the synthetic domain store; incomplete production operations must fail explicitly until the Spring Boot contracts are implemented.
 - Store all monetary amounts as integer paise and snapshot services into appointments; service edits must not rewrite historical totals or durations.
 - Keep colors, typography and layout styles in the shared design system and media in asset pointers; avoid per-screen visual values and binary repository growth.
+- Weekly hours are an optional seven-day array (index 0 = Sunday) on shops and staff, with the flat start/end kept as its outer envelope; older saved data without the array must keep working.

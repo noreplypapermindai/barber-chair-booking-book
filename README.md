@@ -38,9 +38,9 @@ One versioned localStorage store is shared across routes and role switches. Stor
 Pay at shop only. Integer paise snapshots preserve appointment totals/durations after menu edits. Any available staff must cover every selected service. Proposed defaults: 7-day window, 15-minute grid, 30-minute notice, 5-minute buffer, once-only reschedule at least 3 hours ahead, 15-minute late grace. Admin suspension hides a shop without silently cancelling existing appointments.
 
 ## Status and limitations
-This is **not the entire Phase 1 acceptance gate**. All 38 screen groups have reachable surfaces, but several are deliberately partial: secure recovery/verification, per-weekday hours/breaks, photo upload/reordering, time-range block editing/removal, staff invite delivery, complete analytics/charts, all filters/async states, support detail workflows and production HTTP integration. See `docs/implementation-status.md` for every group and the exact verification performed.
+All 38 screen groups are built. Weekday hours and breaks, photo upload/reorder, part-day blocks with edit/remove, simulated staff invitations, password reset, a dashboard chart and extra admin filters were added in the second round. Remaining gaps (calendar time grid, ticket detail page, async states on workspace screens, production HTTP integration and others) are listed per screen in `docs/implementation-status.md`, with the checks actually run.
 
-23 logic/routing tests and a live browser cross-role booking journey were executed at this checkpoint; further acceptance flows are recorded in the status document. Typecheck/build are run by the Lovable harness, not claimed from a manually run production command. No Lighthouse metrics were measured. The app is not published.
+31 logic/routing tests pass and browser runs covered the cross-role booking journey and the newer owner screens. No Lighthouse metrics were measured. The app is not published.
 
 ## Hosting
 The current target is the existing Lovable TanStack Start host, which resolves file routes and direct deep links; a static SPA host is not configured. If exporting to a static host later, use the platform-approved export and configure history fallback to its generated entry. Do not deploy this source as a raw static directory or replace the framework bootstrap.

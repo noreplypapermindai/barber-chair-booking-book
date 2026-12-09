@@ -408,7 +408,7 @@ select,.form-input {background:var(--card);border:1px solid var(--border);border
 .week-editor{display:grid;gap:8px;border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
 .week-editor legend{font-size:12px;font-weight:650;padding-inline:6px;}
 .week-editor small{font-size:11px;color:var(--muted-foreground);}
-.week-row{display:grid;grid-template-columns:120px repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:center;}
+.week-row{display:grid;grid-template-columns:120px repeat(4,minmax(0,1fr)) 132px;gap:8px;align-items:center;}
 .week-row .week-day{margin:0;}
 .week-closed{grid-column:2/-1;font-size:12px;color:var(--muted-foreground);}
 .gallery-editor{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;list-style:none;padding:0;margin:0;}
@@ -418,3 +418,5 @@ select,.form-input {background:var(--card);border:1px solid var(--border);border
 .checklist{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:6px;font-size:13px;}
 .checklist li{display:flex;gap:8px;align-items:center;}
 @media (max-width:640px){.week-row{grid-template-columns:repeat(2,minmax(0,1fr));}.week-row .week-day{grid-column:1/-1;}.week-closed{grid-column:1/-1;}}
+.week-head{font-size:11px;color:var(--muted-foreground);}
+@media (max-width:640px){.week-head{display:none;}}

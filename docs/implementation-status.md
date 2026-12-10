@@ -2,7 +2,7 @@
 
 Legend: **Done** = built and exercised (test or browser run noted) · **Built** = built, not individually re-run in a browser this round · **Partial** = works with a stated gap.
 
-Checks actually run (9 Dec 2026): 31 automated rule/routing tests pass; typecheck clean; browser runs covered the customer → owner → staff → customer review journey (earlier round) and, this round, password reset, owner dashboard chart, settings tabs (weekday hours + breaks, photo add/reorder), part-day block add/remove, public weekday hours, and no horizontal overflow at 360 and 768 px on owner settings/holidays/dashboard. No Lighthouse numbers were measured. Not published.
+Checks actually run (9 Dec 2026): 31 automated rule/routing tests pass; typecheck clean; browser runs covered the customer → owner → staff → customer review journey (earlier round) and, this round, password reset, owner dashboard chart, settings tabs (weekday hours + breaks, photo add/reorder), part-day block add/remove, public weekday hours, and no horizontal overflow at 360 and 768 px on owner settings/holidays/dashboard. A second run covered owner onboarding through submission, a simulated staff invitation and that person's sign-in, the staff schedule page, leave request and withdrawal, admin approval filters and application review, and no overflow at 390 and 1440 px on staff leave and the recovery pages. No Lighthouse numbers were measured. Not published.
 
 ## Public / auth
 | # | Screen | Status | Notes |
@@ -27,14 +27,14 @@ Checks actually run (9 Dec 2026): 31 automated rule/routing tests pass; typechec
 ## Owner
 | # | Screen | Status | Notes |
 |---|---|---|---|
-| 17 | Onboarding | Built | Six steps: business, location, photos, hours, verification notice, review. No documents are collected by design. |
+| 17 | Onboarding | Done | Six steps: business, location, photos, hours, verification notice, review. No documents are collected by design. |
 | 18 | Approval | Built | Timeline, admin reason, edit and resubmit. |
 | 19 | Dashboard | Done | KPIs, setup checklist, 7-day chart from real appointments. |
 | 20 | Calendar | Partial | Day/week agenda, previous/next/today, staff and status filters, blocks shown. No time grid with staff columns, no current-time line, no drag and drop, no polling (same-browser updates are instant). |
 | 21 | Booking detail | Done | Lifecycle actions, reassign, history. |
 | 22 | Walk-ins | Done | Shares capacity with online bookings (tested). |
-| 23 | Staff | Built | Simulated invitation creates a demo staff sign-in (tested in rules). |
-| 24 | Staff schedule | Built | Weekly hours and one break per day, copy day, leave list, upcoming appointments. Whole hours only. |
+| 23 | Staff | Done | Simulated invitation creates a demo staff sign-in (tested in rules). |
+| 24 | Staff schedule | Done | Weekly hours and one break per day, copy day, leave list, upcoming appointments. Whole hours only. |
 | 25 | Services | Built | Search, add/edit/deactivate. Partial: no category/active filter; staff assignment is done from the staff editor. |
 | 26 | Holidays | Done | Full-day or part-day, conflict preview blocks applying, edit and remove, leave approvals. |
 | 27 | Settings | Done | Tabs: profile, photos (preset or upload ≤3 MB, reorder, delete), hours, booking rules; public preview link; unsaved-changes notice (no navigation guard). |
@@ -45,14 +45,14 @@ Checks actually run (9 Dec 2026): 31 automated rule/routing tests pass; typechec
 |---|---|---|---|
 | 29 | Dashboard | Done | Own bookings only (tested). |
 | 30 | Booking detail | Done | Check-in code, start, complete, no-show after grace. |
-| 31 | Leave | Built | Full-day requests with conflicts; withdraw while pending. Partial: no part-day request. |
+| 31 | Leave | Done | Full-day requests with conflicts; withdraw while pending. Partial: no part-day request. |
 | 32 | Profile | Built | |
 
 ## Admin
 | # | Screen | Status | Notes |
 |---|---|---|---|
 | 33 | Dashboard | Built | No date filter. |
-| 34 | Approvals | Built | Search, status and type filters, pagination. |
+| 34 | Approvals | Done | Search, status and type filters, pagination. |
 | 35 | Application review | Done | Hours, photo count, decisions with reasons and history (tested in rules). |
 | 36 | Salons | Built | Search, status/type filters, suspend/reactivate with reason. Uses the review page instead of a drawer. |
 | 37 | Users | Built | Self-lockout prevented (tested). |

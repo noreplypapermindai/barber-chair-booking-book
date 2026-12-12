@@ -4,10 +4,11 @@
 
 import { apiBaseUrl, dataMode } from "@/config/brand";
 import { seed } from "@/mocks/seed";
-import { execute, listShops, availability, DomainError } from "@/mocks/engine";
+import { execute, listShops, availability, planVisitIntent, DomainError } from "@/mocks/engine";
 
 // The name under which the demo data is saved in this browser.
-const KEY = "barberbooking-demo-v1";
+const KEY = "gullygroom-demo-v1";
+const LEGACY_KEY = "barberbooking-demo-v1";
 
 // The data currently in memory. Starts as the fresh demo data in mock mode,
 // or an empty workspace shell in http mode until synced with Spring Boot.
@@ -30,10 +31,16 @@ export function hydrateStore() {
   }
 
   try {
-    const saved = localStorage.getItem(KEY);
+    const saved = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY);
     if (saved) {
       const value = JSON.parse(saved);
-      if (value && value.version === 1) state = value;
+      if (value && value.version === 1) {
+        state = value;
+        if (!localStorage.getItem(KEY)) {
+          localStorage.setItem(KEY, saved);
+          localStorage.removeItem(LEGACY_KEY);
+        }
+      }
     }
   } catch {
     localStorage.removeItem(KEY);
@@ -296,6 +303,39 @@ async function dispatchHttpCommand(c) {
       });
       break;
 
+    case "reminderSettings":
+      await request("/users/me/reminders", {
+        method: "PATCH",
+        body: JSON.stringify({
+          channel: c.channel,
+          leadMinutes: c.leadMinutes,
+          phone: c.phone,
+        }),
+      });
+      break;
+
+    case "bookingReminder":
+      await request(`/bookings/${c.bookingId}/reminder`, {
+        method: "POST",
+        body: JSON.stringify({
+          enabled: c.enabled,
+          channel: c.channel,
+          leadMinutes: c.leadMinutes,
+          phone: c.phone,
+        }),
+      });
+      break;
+
+    case "sendTestReminder":
+      await request(`/bookings/${c.bookingId}/reminder/send`, {
+        method: "POST",
+        body: JSON.stringify({
+          channel: c.channel,
+          phone: c.phone,
+        }),
+      });
+      break;
+
     case "password":
       await request("/users/me/password", {
         method: "PATCH",
@@ -381,6 +421,18 @@ export const api = {
     }
     hydrateStore();
     return availability(state, shopId, serviceIds, date, staffId);
+  },
+
+  // Natural-language occasion & day slot planner: calls Spring Boot POST /ai/visit-planner in http mode.
+  async aiRecommend(prompt) {
+    if (dataMode === "http") {
+      return request("/ai/visit-planner", {
+        method: "POST",
+        body: JSON.stringify({ prompt, timezone: "Asia/Kolkata", now: new Date().toISOString() }),
+      });
+    }
+    hydrateStore();
+    return planVisitIntent(state, prompt);
   },
 
   async command(command) {

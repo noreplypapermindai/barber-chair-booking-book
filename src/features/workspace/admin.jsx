@@ -56,7 +56,7 @@ export function Admin({ view, shopId: propShopId }) {
     <>
       <div className="flex flex-wrap gap-3 mb-5">
         <input
-          className="form-input max-w-sm"
+          className="form-input w-full sm:max-w-sm"
           aria-label="Search salons"
           placeholder="Search salons"
           value={query}
@@ -67,7 +67,7 @@ export function Admin({ view, shopId: propShopId }) {
         />
         <select
           aria-label="Salon status filter"
-          className="max-w-52"
+          className="w-full sm:max-w-52"
           value={filter}
           onChange={(e) => {
             setFilter(e.target.value);
@@ -86,7 +86,7 @@ export function Admin({ view, shopId: propShopId }) {
         </select>
         <select
           aria-label="Salon type filter"
-          className="max-w-44"
+          className="w-full sm:max-w-44"
           value={kind}
           onChange={(e) => {
             setKind(e.target.value);
@@ -313,9 +313,9 @@ export function Admin({ view, shopId: propShopId }) {
       {/* ===== Screen: Users ===== */}
       {view === "users" && (
         <>
-          <div className="flex gap-3 mb-5">
+          <div className="flex flex-wrap gap-3 mb-5">
             <input
-              className="form-input max-w-sm"
+              className="form-input w-full sm:max-w-sm"
               aria-label="Search users"
               placeholder="Search name or email"
               value={query}
@@ -323,7 +323,7 @@ export function Admin({ view, shopId: propShopId }) {
             />
             <select
               aria-label="Filter users by role"
-              className="max-w-48"
+              className="w-full sm:max-w-48"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             >
@@ -391,7 +391,7 @@ export function Admin({ view, shopId: propShopId }) {
               <div className="flex flex-wrap gap-3 mb-5">
                 <select
                   aria-label="Filter appointments by status"
-                  className="max-w-52"
+                  className="w-full sm:max-w-52"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                 >
@@ -414,7 +414,7 @@ export function Admin({ view, shopId: propShopId }) {
                 </select>
                 <select
                   aria-label="Filter appointments by salon"
-                  className="max-w-60"
+                  className="w-full sm:max-w-60"
                   value={kind}
                   onChange={(e) => setKind(e.target.value)}
                 >

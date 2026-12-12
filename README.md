@@ -1,4 +1,4 @@
-# BarberBooking — local frontend demonstration
+# GullyGroom — local frontend demonstration
 
 A Jabalpur multi-role salon marketplace checkpoint. Configurable working brand; warm ivory/charcoal/orange design; synthetic salon images and data; INR and Asia/Kolkata.
 

@@ -118,6 +118,23 @@ export function Home() {
             hero
             onSearch={(q) => nav(q ? `/shops?q=${encodeURIComponent(q)}` : "/shops")}
           />
+          <div className="hero-ai-prompts" aria-label="Quick day and occasion plans">
+            <span>Plan by occasion &amp; day:</span>
+            {[
+              "Marriage today evening",
+              "Haircut & beard tomorrow morning",
+              "Facial & spa this afternoon",
+            ].map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => nav(`/shops?ai=${encodeURIComponent(prompt)}`)}
+              >
+                <Sparkles size={11} />
+                {prompt}
+              </button>
+            ))}
+          </div>
           <div className="hero-note">
             <MapPin size={13} />
             <span>
@@ -283,9 +300,11 @@ export function Home() {
                 a: "You can cancel an upcoming appointment or reschedule once at least three hours before its start.",
               },
             ].map((x) => (
-              <details className="border-b border-border py-4 text-xs" key={x.q}>
-                <summary className="font-semibold cursor-pointer">{x.q}</summary>
-                <p className="mt-3 text-muted-foreground leading-7">{x.a}</p>
+              <details className="border-b border-border py-2 text-xs" key={x.q}>
+                <summary className="font-semibold cursor-pointer min-h-[44px] flex items-center justify-between gap-2 text-sm sm:text-xs">
+                  {x.q}
+                </summary>
+                <p className="mt-1 pb-2 text-muted-foreground leading-7">{x.a}</p>
               </details>
             ))}
           </div>

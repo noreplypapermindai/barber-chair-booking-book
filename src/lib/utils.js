@@ -18,15 +18,21 @@ export function useLiveNow(intervalMs = 60000) {
   return now;
 }
 
-const FAV_KEY = "barberbooking-favorites-v1";
+const FAV_KEY = "gullygroom-favorites-v1";
+const LEGACY_FAV_KEY = "barberbooking-favorites-v1";
 const favListeners = new Set();
 
 function readFavorites() {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(FAV_KEY);
+    const raw = localStorage.getItem(FAV_KEY) ?? localStorage.getItem(LEGACY_FAV_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((x) => Number.isFinite(Number(x))) : [];
+    const list = Array.isArray(parsed) ? parsed.filter((x) => Number.isFinite(Number(x))) : [];
+    if (raw && !localStorage.getItem(FAV_KEY)) {
+      localStorage.setItem(FAV_KEY, JSON.stringify(list));
+      localStorage.removeItem(LEGACY_FAV_KEY);
+    }
+    return list;
   } catch {
     return [];
   }

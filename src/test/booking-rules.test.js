@@ -7,11 +7,13 @@ import {
   execute,
   overlap,
   listShops,
+  planVisitIntent,
+  shopDistance,
   currentUser,
   defaultWeek,
   weekday,
 } from "@/mocks/engine";
-import { nextDate } from "@/config/brand";
+import { nextDate, indiaDate } from "@/config/brand";
 
 const login = (s, role) => execute(s, { kind: "demoLogin", role });
 
@@ -509,5 +511,86 @@ describe("Phase 1 demo booking rules", () => {
         bookingId: "test-booking",
       }),
     ).toThrow();
+  });
+
+  it("filters and sorts shops by distance radius and multiple neighborhoods", () => {
+    const s = seed();
+    const nearby = listShops(s, { maxDistance: 2.0, sort: "distance" }).items;
+    expect(nearby.map((x) => x.area)).toEqual(["Napier Town", "Wright Town"]);
+    expect(shopDistance(nearby[0])).toBeLessThanOrEqual(shopDistance(nearby[1]));
+
+    const multiArea = listShops(s, { area: "Napier Town,Vijay Nagar" }).items;
+    expect(multiArea.map((x) => x.area).sort()).toEqual(["Napier Town", "Vijay Nagar"]);
+  });
+
+  it("AI visit planner strictly filters slots to the requested day and evening window", () => {
+    const s = seed();
+    const morningNow = new Date(`${nextDate(0)}T10:00:00+05:30`);
+    const plan = planVisitIntent(s, "I have to go to a marriage today evening", morningNow);
+
+    expect(plan.intent.occasion).toBe("Marriage / Celebration");
+    expect(plan.intent.targetDate).toBe(indiaDate(morningNow));
+    expect(plan.intent.timeWindow).toBe("evening");
+    expect(plan.items.length).toBeGreaterThan(0);
+
+    for (const item of plan.items) {
+      expect(item.targetDate).toBe(indiaDate(morningNow));
+      expect(item.shop.operational).toBe("ACTIVE");
+      for (const slot of item.matchingSlots) {
+        expect(slot.startAt.startsWith(indiaDate(morningNow))).toBe(true);
+        const hour = Number(slot.startAt.slice(11, 13));
+        expect(hour).toBeGreaterThanOrEqual(17);
+      }
+    }
+
+    const tomorrowPlan = planVisitIntent(s, "Haircut and beard tomorrow morning", morningNow);
+    expect(tomorrowPlan.intent.targetDate).toBe(nextDate(1, morningNow));
+    expect(tomorrowPlan.intent.timeWindow).toBe("morning");
+    expect(tomorrowPlan.items.length).toBeGreaterThan(0);
+    for (const item of tomorrowPlan.items) {
+      for (const slot of item.matchingSlots) {
+        expect(slot.startAt.startsWith(nextDate(1, morningNow))).toBe(true);
+        const hour = Number(slot.startAt.slice(11, 13));
+        expect(hour).toBeLessThan(12);
+      }
+    }
+  });
+
+  it("validates SMS numbers and saves push/SMS reminder preferences for upcoming appointments", () => {
+    let s = booked();
+    const b = booking(s);
+
+    expect(() =>
+      execute(s, {
+        kind: "bookingReminder",
+        bookingId: b.id,
+        enabled: true,
+        channel: "SMS",
+        leadMinutes: 60,
+        phone: "123",
+      }),
+    ).toThrow("10-digit mobile number");
+
+    s = execute(s, {
+      kind: "bookingReminder",
+      bookingId: b.id,
+      enabled: true,
+      channel: "BOTH",
+      leadMinutes: 60,
+      phone: "+91 98260 11223",
+    });
+
+    expect(booking(s).reminder?.channel).toBe("BOTH");
+    expect(booking(s).reminder?.leadMinutes).toBe(60);
+    expect(booking(s).reminder?.status).toBe("SCHEDULED");
+
+    s = execute(s, {
+      kind: "sendTestReminder",
+      bookingId: b.id,
+      channel: "BOTH",
+    });
+
+    expect(booking(s).reminder?.status).toBe("SENT");
+    expect(s.notices[0]?.text).toContain("SMS & Push reminder:");
   });
 });

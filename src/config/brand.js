@@ -3,7 +3,7 @@
 
 // The name, city and tagline shown across the site.
 export const brand = {
-  name: "BarberBooking",
+  name: "GullyGroom",
   city: "Jabalpur",
   tagline: "Good grooming. Your time.",
 };
@@ -49,8 +49,8 @@ export const formatDate = (iso) =>
   }).format(new Date(iso));
 
 // The date `offset` days from today (0 = today, 1 = tomorrow).
-export function nextDate(offset) {
-  const d = new Date();
+export function nextDate(offset, base = new Date()) {
+  const d = new Date(base);
   d.setDate(d.getDate() + offset);
   return indiaDate(d);
 }

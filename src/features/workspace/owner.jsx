@@ -3,7 +3,19 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Plus, Edit, ArrowRight, ChevronLeft, ChevronRight, Check, Circle } from "lucide-react";
+import {
+  Plus,
+  Edit,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Circle,
+  CalendarDays,
+  Scissors,
+  Users,
+  Star,
+} from "lucide-react";
 import { Field, Empty, StatusBadge, Confirm, Modal, Photo } from "@/components/shared/ui";
 import { useStore, useCommand } from "@/lib/api/hooks";
 import {
@@ -542,137 +554,220 @@ export function Owner({ view, staffId: propStaffId }) {
       ) : (
         <>
           {/* ===== Screen: Overview ===== */}
-          {view === "dashboard" && shop && (
-            <>
-              <div className="flex justify-between gap-3 mb-6">
-                <div className="flex gap-2">
-                  <StatusBadge value={shop.approval} />
-                  <StatusBadge value={shop.operational} />
-                </div>
-                <div className="record-actions">
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      cmd.mutate({
-                        kind: "shopDecision",
-                        shopId: shop.id,
-                        operational: shop.operational === "PAUSED" ? "ACTIVE" : "PAUSED",
-                        reason: "Owner operational update",
-                      })
-                    }
-                    disabled={shop.operational === "SUSPENDED"}
-                  >
-                    {shop.operational === "PAUSED" ? "Resume bookings" : "Pause bookings"}
-                  </Button>
-                  <Button asChild>
-                    <Link to="/owner/walk-ins">
-                      <Plus />
-                      Add walk-in
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-              <div className="stats">
-                {[
-                  { label: "Today’s appointments", value: today.length },
-                  {
-                    label: "Awaiting your approval",
-                    value: bookings.filter((x) => x.status === "AWAITING_APPROVAL").length,
-                  },
-                  {
-                    label: "Completed today",
-                    value: today.filter((x) => x.status === "COMPLETED").length,
-                  },
-                  {
-                    label: "Estimated completed service value",
-                    value: money(
-                      today
-                        .filter((x) => x.status === "COMPLETED")
-                        .reduce((a, b) => a + b.total, 0),
-                    ),
-                  },
-                ].map((x) => (
-                  <div className="stat" key={x.label}>
-                    <p>{x.label}</p>
-                    <strong>{x.value}</strong>
-                  </div>
-                ))}
-              </div>
-              {checklist.some((x) => !x.done) && (
+          {view === "dashboard" &&
+            shop &&
+            (() => {
+              const shopRating = rating(s, shop.id);
+              const pendingRequests = bookings.filter((x) => x.status === "AWAITING_APPROVAL");
+              const todayActive = today.filter(
+                (x) => !["CANCELLED", "REJECTED", "NO_SHOW", "EXPIRED"].includes(x.status),
+              );
+              const projectedTodayValue = todayActive.reduce((a, b) => a + b.total, 0);
+              const completedTodayValue = today
+                .filter((x) => x.status === "COMPLETED")
+                .reduce((a, b) => a + b.total, 0);
+              const activeMenuCount = menu.filter((x) => x.active).length;
+
+              return (
                 <>
-                  <h2 className="data-title">Getting set up</h2>
-                  <ul className="checklist">
-                    {checklist.map((x) => (
-                      <li key={x.name}>
-                        {x.done ? (
-                          <Check size={15} aria-hidden />
-                        ) : (
-                          <Circle size={15} aria-hidden />
-                        )}
-                        <span>
-                          {x.name} — {x.done ? "done" : "to do"}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              <h2 className="data-title">Appointments in the next 7 days</h2>
-              <BookingsChart bookings={bookings} />
-              <h2 className="data-title">Requests waiting for you</h2>
-              {bookings.filter((x) => x.status === "AWAITING_APPROVAL").length ? (
-                bookings
-                  .filter((x) => x.status === "AWAITING_APPROVAL")
-                  .map((b) => (
-                    <div key={b.id} className="mb-2">
-                      <BookingRow booking={b} state={s} />
-                      <div className="flex justify-end gap-2 bg-card px-4 py-2 border-x border-b border-border rounded-b">
-                        <Button
-                          size="sm"
-                          disabled={cmd.isPending}
-                          onClick={() =>
-                            void cmd.mutateAsync({
-                              kind: "transition",
-                              bookingId: b.id,
-                              status: "CONFIRMED",
-                            })
-                          }
-                        >
-                          <Check size={14} />
-                          Quick accept
-                        </Button>
+                  <section className="dashboard-hero-card" aria-label="Salon summary">
+                    <div className="dashboard-hero-main">
+                      <div className="dashboard-hero-thumb">
+                        <Photo shop={shop} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                          <StatusBadge value={shop.approval} />
+                          <StatusBadge value={shop.operational} />
+                          {shopRating.average && (
+                            <span className="dashboard-rating-pill tabular-nums">
+                              <Star size={12} className="fill-current" />
+                              {shopRating.average} ({shopRating.count})
+                            </span>
+                          )}
+                        </div>
+                        <h2 className="text-lg font-bold leading-tight truncate">{shop.name}</h2>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {shop.area}, Jabalpur · {shop.type.toLowerCase()} salon ·{" "}
+                          {activeMenuCount} services · {activeStaff.length} active staff
+                        </p>
                       </div>
                     </div>
-                  ))
-              ) : (
-                <Empty
-                  title="No pending requests"
-                  description="Customer requests will appear here. Pending requests reserve capacity for 15 minutes."
-                />
-              )}
-              <h2 className="data-title mt-8">Today’s appointment book</h2>
-              {today.length ? (
-                today.map((b) => <BookingRow key={b.id} booking={b} state={s} />)
-              ) : (
-                <Empty
-                  title="A little room in your day"
-                  description="No appointments scheduled for today."
-                />
-              )}
-              <h2 className="data-title mt-8">Upcoming appointments</h2>
-              {bookings
-                .filter(
-                  (x) =>
-                    !terminal.includes(x.status) && indiaDate(new Date(x.startAt)) !== indiaDate(),
-                )
-                .map((b) => (
-                  <BookingRow key={b.id} booking={b} state={s} />
-                ))}
-              <p className="text-xs text-muted-foreground mt-4">
-                Service value is an estimate, not verified revenue or recorded payment.
-              </p>
-            </>
-          )}
+                    <div className="record-actions">
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          cmd.mutate({
+                            kind: "shopDecision",
+                            shopId: shop.id,
+                            operational: shop.operational === "PAUSED" ? "ACTIVE" : "PAUSED",
+                            reason: "Owner operational update",
+                          })
+                        }
+                        disabled={shop.operational === "SUSPENDED"}
+                      >
+                        {shop.operational === "PAUSED" ? "Resume bookings" : "Pause bookings"}
+                      </Button>
+                      <Button asChild>
+                        <Link to="/owner/walk-ins">
+                          <Plus />
+                          Add walk-in
+                        </Link>
+                      </Button>
+                    </div>
+                  </section>
+
+                  <div className="stats dashboard-stats">
+                    <div className="stat">
+                      <p>Today’s appointments</p>
+                      <strong className="tabular-nums">{today.length}</strong>
+                      <span className="stat-sub">
+                        {today.filter((x) => x.status === "COMPLETED").length} completed today
+                      </span>
+                    </div>
+                    <div className={`stat ${pendingRequests.length > 0 ? "stat-highlight" : ""}`}>
+                      <p>Awaiting approval</p>
+                      <strong className="tabular-nums">{pendingRequests.length}</strong>
+                      <span className="stat-sub">
+                        {pendingRequests.length ? "15-min hold active" : "All caught up"}
+                      </span>
+                    </div>
+                    <div className="stat">
+                      <p>Estimated today</p>
+                      <strong className="tabular-nums">{money(projectedTodayValue)}</strong>
+                      <span className="stat-sub tabular-nums">
+                        {money(completedTodayValue)} completed
+                      </span>
+                    </div>
+                    <div className="stat">
+                      <p>Salon rating</p>
+                      <strong className="tabular-nums">
+                        {shopRating.average ? `${shopRating.average} ★` : "New"}
+                      </strong>
+                      <span className="stat-sub tabular-nums">
+                        {shopRating.count} verified reviews
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="dashboard-quick-grid" aria-label="Quick salon actions">
+                    <Link to="/owner/calendar" className="dashboard-quick-tile">
+                      <span className="dashboard-quick-icon">
+                        <CalendarDays size={16} />
+                      </span>
+                      <div>
+                        <strong>Appointment book</strong>
+                        <span>Day &amp; week schedule</span>
+                      </div>
+                      <ArrowRight size={14} className="text-muted-foreground ml-auto" />
+                    </Link>
+                    <Link to="/owner/walk-ins" className="dashboard-quick-tile">
+                      <span className="dashboard-quick-icon">
+                        <Plus size={16} />
+                      </span>
+                      <div>
+                        <strong>Seat a walk-in</strong>
+                        <span>Book guest at counter</span>
+                      </div>
+                      <ArrowRight size={14} className="text-muted-foreground ml-auto" />
+                    </Link>
+                    <Link to="/owner/services" className="dashboard-quick-tile">
+                      <span className="dashboard-quick-icon">
+                        <Scissors size={16} />
+                      </span>
+                      <div>
+                        <strong>Service menu</strong>
+                        <span>{activeMenuCount} active treatments</span>
+                      </div>
+                      <ArrowRight size={14} className="text-muted-foreground ml-auto" />
+                    </Link>
+                    <Link to="/owner/staff" className="dashboard-quick-tile">
+                      <span className="dashboard-quick-icon">
+                        <Users size={16} />
+                      </span>
+                      <div>
+                        <strong>Team roster</strong>
+                        <span>{activeStaff.length} stylists available</span>
+                      </div>
+                      <ArrowRight size={14} className="text-muted-foreground ml-auto" />
+                    </Link>
+                  </div>
+
+                  {checklist.some((x) => !x.done) && (
+                    <>
+                      <h2 className="data-title">Getting set up</h2>
+                      <ul className="checklist">
+                        {checklist.map((x) => (
+                          <li key={x.name}>
+                            {x.done ? (
+                              <Check size={15} aria-hidden />
+                            ) : (
+                              <Circle size={15} aria-hidden />
+                            )}
+                            <span>
+                              {x.name} — {x.done ? "done" : "to do"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  <h2 className="data-title">Appointments in the next 7 days</h2>
+                  <BookingsChart bookings={bookings} />
+                  <h2 className="data-title">Requests waiting for you</h2>
+                  {pendingRequests.length ? (
+                    pendingRequests.map((b) => (
+                      <div key={b.id} className="mb-2">
+                        <BookingRow booking={b} state={s} />
+                        <div className="flex justify-end gap-2 bg-card px-4 py-2 border-x border-b border-border rounded-b">
+                          <Button
+                            size="sm"
+                            disabled={cmd.isPending}
+                            onClick={() =>
+                              void cmd.mutateAsync({
+                                kind: "transition",
+                                bookingId: b.id,
+                                status: "CONFIRMED",
+                              })
+                            }
+                          >
+                            <Check size={14} />
+                            Quick accept
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <Empty
+                      title="No pending requests"
+                      description="Customer requests will appear here. Pending requests reserve capacity for 15 minutes."
+                    />
+                  )}
+                  <h2 className="data-title mt-8">Today’s appointment book</h2>
+                  {today.length ? (
+                    today.map((b) => <BookingRow key={b.id} booking={b} state={s} />)
+                  ) : (
+                    <Empty
+                      title="A little room in your day"
+                      description="No appointments scheduled for today."
+                    />
+                  )}
+                  <h2 className="data-title mt-8">Upcoming appointments</h2>
+                  {bookings
+                    .filter(
+                      (x) =>
+                        !terminal.includes(x.status) &&
+                        indiaDate(new Date(x.startAt)) !== indiaDate(),
+                    )
+                    .map((b) => (
+                      <BookingRow key={b.id} booking={b} state={s} />
+                    ))}
+                  <p className="text-xs text-muted-foreground mt-4">
+                    Service value is an estimate, not verified revenue or recorded payment.
+                  </p>
+                </>
+              );
+            })()}
           {/* ===== Screen: Calendar ===== */}
           {view === "calendar" && (
             <>
@@ -698,7 +793,7 @@ export function Owner({ view, staffId: propStaffId }) {
                 <input
                   aria-label="Calendar date"
                   type="date"
-                  className="form-input max-w-44"
+                  className="form-input w-full sm:max-w-44"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                 />
@@ -717,7 +812,7 @@ export function Owner({ view, staffId: propStaffId }) {
                 </Button>
                 <select
                   aria-label="Filter calendar staff"
-                  className="max-w-48"
+                  className="w-full sm:max-w-48"
                   value={filterStaff}
                   onChange={(e) => setFilterStaff(e.target.value)}
                 >
@@ -730,7 +825,7 @@ export function Owner({ view, staffId: propStaffId }) {
                 </select>
                 <select
                   aria-label="Filter calendar status"
-                  className="max-w-48"
+                  className="w-full sm:max-w-48"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                 >
@@ -909,7 +1004,7 @@ export function Owner({ view, staffId: propStaffId }) {
               <div className="flex flex-wrap justify-between gap-3 mb-5">
                 <div className="flex flex-wrap gap-3 flex-1">
                   <input
-                    className="form-input max-w-sm"
+                    className="form-input w-full sm:max-w-sm"
                     aria-label="Search services"
                     placeholder="Search your service menu"
                     value={query}
@@ -918,7 +1013,7 @@ export function Owner({ view, staffId: propStaffId }) {
                   {menuCategories.length > 1 && (
                     <select
                       aria-label="Filter services by category"
-                      className="max-w-48"
+                      className="w-full sm:max-w-48"
                       value={serviceCat}
                       onChange={(e) => setServiceCat(e.target.value)}
                     >
@@ -985,15 +1080,15 @@ export function Owner({ view, staffId: propStaffId }) {
           {/* ===== Screen: Staff ===== */}
           {(view === "staff" || view === "schedule") && (
             <>
-              <div className="flex justify-between gap-3 mb-5">
+              <div className="flex flex-wrap justify-between gap-3 mb-5">
                 <input
-                  className="form-input max-w-sm"
+                  className="form-input w-full sm:max-w-sm"
                   aria-label="Search staff"
                   placeholder="Search your team"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                <Button onClick={() => openStaff()}>
+                <Button onClick={() => openStaff()} className="min-h-[44px]">
                   <Plus />
                   Invite or add staff
                 </Button>
@@ -1327,7 +1422,7 @@ export function Owner({ view, staffId: propStaffId }) {
           {/* ===== Screen: Shop settings ===== */}
           {view === "settings" && shop && (
             <>
-              <div className="flex gap-3 mb-6">
+              <div className="flex flex-wrap items-center gap-3 mb-6">
                 <StatusBadge value={shop.operational} />
                 <Confirm
                   title={shop.operational === "PAUSED" ? "Resume bookings?" : "Pause bookings?"}
@@ -1369,12 +1464,11 @@ export function Owner({ view, staffId: propStaffId }) {
                 ))}
               </ul>
               {["DRAFT", "CHANGES_REQUESTED", "REJECTED"].includes(shop.approval) && (
-                <>
+                <div className="flex flex-wrap gap-3">
                   <Button asChild variant="outline">
                     <Link to="/owner/settings">Edit application</Link>
                   </Button>
                   <Button
-                    className="ml-3"
                     onClick={() =>
                       cmd.mutate({
                         kind: "shopDecision",
@@ -1386,7 +1480,7 @@ export function Owner({ view, staffId: propStaffId }) {
                   >
                     Submit for review
                   </Button>
-                </>
+                </div>
               )}
               <p className="text-xs text-muted-foreground mt-5">
                 Approval is a marketplace review, not government certification.

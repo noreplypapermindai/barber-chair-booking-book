@@ -17,13 +17,17 @@ import {
   ChevronRight,
   Heart,
   CalendarClock,
+  Sparkles,
+  Navigation,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Photo, Empty, ErrorState, StatusBadge, Modal, withGallery } from "@/components/shared/ui";
+import { ShopReviews } from "./reviews";
 import { useStore } from "@/lib/api/hooks";
 import { api } from "@/lib/api/client";
 import {
   shopOpenSummary,
+  shopDistance,
   rating,
   defaultWeek,
   describeDay,
@@ -31,7 +35,15 @@ import {
   availability,
 } from "@/mocks/engine";
 import { useFavorites, useLiveNow } from "@/lib/utils";
-import { money, brand, indiaDate, nextDate, formatTime } from "@/config/brand";
+import { money, brand, indiaDate, nextDate, formatDate, formatTime } from "@/config/brand";
+
+const NEIGHBORHOODS = ["Napier Town", "Wright Town", "Civil Lines", "Gorakhpur", "Vijay Nagar"];
+const AI_EXAMPLES = [
+  "Marriage today evening",
+  "Haircut & beard tomorrow morning",
+  "Facial & spa this afternoon",
+  "Bridal makeup tomorrow",
+];
 
 function buildBookingUrl(shopId, step, opts = {}) {
   const params = new URLSearchParams();
@@ -244,7 +256,7 @@ export function ShopCard({ shop, eager = false }) {
         </h3>
         <p className="shop-area">
           <MapPin size={12} />
-          {shop.area}, {brand.city}
+          {shop.area}, {brand.city} · <span className="tabular-nums">{shopDistance(shop)} km</span>
         </p>
         <div className="shop-categories">
           {[...new Set(services.map((x) => x.category))].slice(0, 3).map((c) => (
@@ -255,17 +267,19 @@ export function ShopCard({ shop, eager = false }) {
         <div className="shop-footer">
           <span className="shop-price">
             {min ? "From" : "Price"}
-            <strong>{min ? money(min) : "unavailable"}</strong>
+            <strong className="tabular-nums">{min ? money(min) : "unavailable"}</strong>
           </span>
-          <Link to={`/shops/${shop.id}`}>
-            View salon <ArrowUpRight size={14} />
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link to={`/shops/${shop.id}`} className="py-2">
+              View <ArrowUpRight size={14} />
+            </Link>
+            <Button asChild size="sm" className="min-h-[40px]">
+              <Link to={buildBookingUrl(shop.id, "services")}>
+                {shop.operational === "PAUSED" ? "Hours" : "Book"}
+              </Link>
+            </Button>
+          </div>
         </div>
-        <Button asChild variant="link" size="sm" className="self-end mt-1">
-          <Link to={buildBookingUrl(shop.id, "services")}>
-            {shop.operational === "PAUSED" ? "View availability" : "Book now"}
-          </Link>
-        </Button>
       </div>
     </article>
   );
@@ -276,6 +290,7 @@ export function Discovery() {
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
   const [mobile, setMobile] = useState(false);
+  const state = useStore();
   const { favorites, isFavorite } = useFavorites();
 
   const filters = {
@@ -284,20 +299,51 @@ export function Discovery() {
     type: searchParams.get("type") || undefined,
     category: searchParams.get("category") || undefined,
     maxPrice: searchParams.get("maxPrice") ? Number(searchParams.get("maxPrice")) : undefined,
+    maxDistance: searchParams.get("maxDistance")
+      ? Number(searchParams.get("maxDistance"))
+      : undefined,
     rating: searchParams.get("rating") ? Number(searchParams.get("rating")) : undefined,
     open: searchParams.get("open") === "true" || undefined,
     saved: searchParams.get("saved") === "true" || undefined,
     sort: searchParams.get("sort") || undefined,
+    ai: searchParams.get("ai") || undefined,
   };
 
-  const activeFilterCount = Object.entries(filters).filter(([k, v]) => v && k !== "sort").length;
+  const [aiInput, setAiInput] = useState(filters.ai || "");
+  const [aiOpenMobile, setAiOpenMobile] = useState(
+    () => Boolean(filters.ai) || (typeof window !== "undefined" ? window.innerWidth >= 768 : true),
+  );
+  useEffect(() => {
+    setAiInput(filters.ai || "");
+    if (filters.ai) setAiOpenMobile(true);
+  }, [filters.ai]);
+
+  const selectedAreas = filters.area
+    ? filters.area
+        .split(",")
+        .map((a) => a.trim())
+        .filter(Boolean)
+    : [];
+
+  const activeFilterCount = Object.entries(filters).filter(
+    ([k, v]) => v && k !== "sort" && k !== "ai",
+  ).length;
 
   const list = useInfiniteQuery({
-    queryKey: ["shops", { ...filters, saved: undefined }],
+    queryKey: ["shops", { ...filters, saved: undefined, ai: undefined }],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => api.list({ ...filters, saved: undefined, page: pageParam }),
+    queryFn: ({ pageParam }) =>
+      api.list({ ...filters, saved: undefined, ai: undefined, page: pageParam }),
     getNextPageParam: (last) => (last.hasNext ? last.page + 1 : undefined),
+    enabled: !filters.ai,
     staleTime: 60000,
+  });
+
+  const aiPlan = useQuery({
+    queryKey: ["ai-plan", filters.ai],
+    queryFn: () => api.aiRecommend(filters.ai),
+    enabled: !!filters.ai,
+    staleTime: 30000,
   });
 
   const fetchedResults =
@@ -314,6 +360,14 @@ export function Discovery() {
     nav(buildShopsUrl({ ...filters, [key]: value, page: 0 }));
   };
 
+  const toggleArea = (areaName) => {
+    const exists = selectedAreas.includes(areaName);
+    const next = exists
+      ? selectedAreas.filter((x) => x !== areaName)
+      : [...selectedAreas, areaName];
+    change("area", next.length ? next.join(",") : undefined);
+  };
+
   const filterControls = (
     <>
       <div className="flex items-center justify-between">
@@ -326,11 +380,11 @@ export function Discovery() {
         <h3>Neighborhood</h3>
         <select
           aria-label="Filter by area"
-          value={filters.area || ""}
+          value={selectedAreas.length === 1 ? selectedAreas[0] : ""}
           onChange={(e) => change("area", e.target.value || undefined)}
         >
-          <option value="">All areas</option>
-          {["Wright Town", "Vijay Nagar", "Napier Town", "Civil Lines", "Gorakhpur"].map((x) => (
+          <option value="">{selectedAreas.length > 1 ? "Multiple selected" : "All areas"}</option>
+          {NEIGHBORHOODS.map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>
@@ -435,88 +489,406 @@ export function Discovery() {
           <MapPin className="text-primary hidden md:block" size={28} />
         </div>
         <SearchBar live initial={filters.q || ""} onSearch={(q) => change("q", q || undefined)} />
+        <section className="ai-planner mt-3 sm:mt-4" aria-label="Smart occasion and day planner">
+          <div className="ai-planner-head">
+            <div className="flex items-center gap-2">
+              <Sparkles size={15} className="text-primary shrink-0" />
+              <h2 className="text-xs font-semibold m-0">
+                Smart visit planner · filter to one specific day &amp; occasion
+              </h2>
+            </div>
+            <button
+              type="button"
+              className="md:hidden text-xs font-semibold text-primary min-h-[36px] px-2"
+              aria-expanded={aiOpenMobile}
+              onClick={() => setAiOpenMobile((v) => !v)}
+            >
+              {aiOpenMobile ? "Hide" : "Plan visit"}
+            </button>
+            <span className="hidden md:inline text-[11px] text-muted-foreground">
+              e.g. “Marriage today evening” shows only salons with open evening slots today
+            </span>
+          </div>
+          {aiOpenMobile && (
+            <>
+              <form
+                className="ai-planner-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const clean = aiInput.trim();
+                  change("ai", clean || undefined);
+                }}
+              >
+                <input
+                  className="form-input"
+                  aria-label="Describe your occasion and preferred day"
+                  placeholder="Tell us your plan, e.g. I have to go to a marriage today evening…"
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                />
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  {filters.ai && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px] flex-1 sm:flex-none"
+                      onClick={() => {
+                        setAiInput("");
+                        change("ai", undefined);
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                  <Button
+                    type="submit"
+                    className="min-h-[44px] flex-1 sm:flex-none"
+                    disabled={!aiInput.trim()}
+                  >
+                    <Sparkles size={14} />
+                    Plan visit
+                  </Button>
+                </div>
+              </form>
+              <div className="ai-examples" role="group" aria-label="Example visit plans">
+                {AI_EXAMPLES.map((example) => (
+                  <button
+                    key={example}
+                    type="button"
+                    className={`ai-example-btn ${filters.ai === example ? "active" : ""}`}
+                    onClick={() => {
+                      setAiInput(example);
+                      change("ai", example);
+                    }}
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
       </div>
       <div className="container-page discovery-layout">
         <aside className="filter-rail">{filterControls}</aside>
         <main>
-          <div className="discovery-toolbar">
-            <span>{list.isPending ? "…" : total} salons to explore</span>
-            <div className="flex gap-2">
-              <Button className="filter-mobile" variant="outline" onClick={() => setMobile(true)}>
-                <SlidersHorizontal />
-                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-              </Button>
-              <select
-                aria-label="Sort salons"
-                value={filters.sort || "recommended"}
-                onChange={(e) => change("sort", e.target.value)}
-              >
-                <option value="recommended">Recommended</option>
-                <option value="rating">Top rated</option>
-                <option value="price-low">Price: low to high</option>
-                <option value="price-high">Price: high to low</option>
-              </select>
-            </div>
-          </div>
-          <div className="filter-chips">
-            {Object.entries(filters)
-              .filter(([k, v]) => v && k !== "sort")
-              .map(([k, v]) => (
-                <Button key={k} variant="secondary" size="sm" onClick={() => change(k, undefined)}>
-                  {k === "maxPrice"
-                    ? `Under ₹${v}`
-                    : k === "open"
-                      ? "Open now"
-                      : k === "saved"
-                        ? "Saved salons"
-                        : k === "rating"
-                          ? `${v}+ stars`
-                          : String(v)}
-                  <X size={12} />
+          {filters.ai ? (
+            <div className="space-y-4">
+              <div className="ai-intent-bar">
+                <div>
+                  <div className="text-xs font-semibold flex flex-wrap items-center gap-2">
+                    <Sparkles size={14} className="text-primary" />
+                    Showing day-only matches for “{filters.ai}”
+                  </div>
+                  {aiPlan.data?.intent && (
+                    <p className="text-xs text-muted-foreground mt-1 m-0 tabular-nums">
+                      Occasion: {aiPlan.data.intent.occasion} · Day only:{" "}
+                      {aiPlan.data.intent.dayLabel} (
+                      {formatDate(`${aiPlan.data.intent.targetDate}T12:00:00+05:30`)}) · Time:{" "}
+                      {aiPlan.data.intent.windowLabel}
+                    </p>
+                  )}
+                </div>
+                <Button variant="outline" size="sm" onClick={() => change("ai", undefined)}>
+                  Back to all salons
                 </Button>
-              ))}
-          </div>
-          {list.isPending ? (
-            <div className="shop-grid">
-              {[1, 2, 3].map((n) => (
-                <div className="skeleton-card" key={n} />
-              ))}
+              </div>
+              {aiPlan.isPending ? (
+                <div className="shop-grid">
+                  {[1, 2].map((n) => (
+                    <div className="skeleton-card" key={n} />
+                  ))}
+                </div>
+              ) : aiPlan.error ? (
+                <ErrorState error={aiPlan.error} retry={() => void aiPlan.refetch()} />
+              ) : aiPlan.data?.items?.length ? (
+                <div className="ai-results-list">
+                  {aiPlan.data.items.map((item) => {
+                    const serviceIds = item.recommendedServices.map((sv) => sv.id).join(",");
+                    const totalPrice = item.recommendedServices.reduce(
+                      (sum, sv) => sum + sv.price,
+                      0,
+                    );
+                    const totalMinutes = item.recommendedServices.reduce(
+                      (sum, sv) => sum + sv.minutes,
+                      0,
+                    );
+                    const shopRating = state
+                      ? rating(state, item.shop.id)
+                      : { count: 0, average: null };
+                    return (
+                      <article className="ai-plan-card" key={item.shop.id}>
+                        <div className="ai-plan-media">
+                          <Link to={`/shops/${item.shop.id}`} className="block h-full">
+                            <Photo shop={item.shop} />
+                          </Link>
+                        </div>
+                        <div className="ai-plan-body">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-xs text-muted-foreground flex items-center gap-2">
+                              <span className="font-semibold text-foreground">
+                                {item.shop.area}, {brand.city}
+                              </span>
+                              <span>·</span>
+                              <span className="tabular-nums">{shopDistance(item.shop)} km</span>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-1 tabular-nums">
+                                <Star size={11} className="text-warning fill-current" />
+                                {shopRating.average ? shopRating.average.toFixed(1) : "New"}
+                              </span>
+                            </div>
+                            <span className="text-xs font-semibold text-primary tabular-nums">
+                              {item.totalMatchingSlots}{" "}
+                              {item.totalMatchingSlots === 1 ? "slot" : "slots"} on{" "}
+                              {formatDate(`${item.targetDate}T12:00:00+05:30`)}
+                            </span>
+                          </div>
+                          <h3 className="text-lg font-semibold mt-1 mb-1">
+                            <Link to={`/shops/${item.shop.id}`}>{item.shop.name}</Link>
+                          </h3>
+                          <p className="text-xs text-muted-foreground mb-3">{item.reason}</p>
+                          <div className="ai-plan-services">
+                            <span>
+                              Suggested:{" "}
+                              <strong>
+                                {item.recommendedServices.map((sv) => sv.name).join(" + ")}
+                              </strong>
+                            </span>
+                            <span className="tabular-nums font-semibold">
+                              {totalMinutes} min · {money(totalPrice)}
+                            </span>
+                          </div>
+                          <div className="mt-3">
+                            <div className="text-[11px] font-semibold text-muted-foreground mb-2">
+                              Available times on {formatDate(`${item.targetDate}T12:00:00+05:30`)}:
+                            </div>
+                            <div className="ai-slot-list">
+                              {item.matchingSlots.map((slot) => (
+                                <Button key={slot.startAt} asChild variant="outline" size="sm">
+                                  <Link
+                                    to={buildBookingUrl(item.shop.id, "slot", {
+                                      services: serviceIds,
+                                      date: item.targetDate,
+                                      start: slot.startAt,
+                                    })}
+                                  >
+                                    {formatTime(slot.startAt)}
+                                  </Link>
+                                </Button>
+                              ))}
+                              <Button asChild variant="link" size="sm">
+                                <Link
+                                  to={buildBookingUrl(item.shop.id, "slot", {
+                                    services: serviceIds,
+                                    date: item.targetDate,
+                                  })}
+                                >
+                                  See all for this day <ArrowRight size={13} />
+                                </Link>
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <Empty
+                  title="No open slots match that day and time"
+                  description="All matching salons are already booked or closed for that time window. Try checking tomorrow or view all salons."
+                  action={
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          const nextPrompt = `${aiPlan.data?.intent?.occasion || "Haircut"} tomorrow`;
+                          setAiInput(nextPrompt);
+                          change("ai", nextPrompt);
+                        }}
+                      >
+                        Try tomorrow
+                      </Button>
+                      <Button onClick={() => change("ai", undefined)}>View all salons</Button>
+                    </div>
+                  }
+                />
+              )}
             </div>
-          ) : list.error ? (
-            <ErrorState error={list.error} retry={() => void list.refetch()} />
-          ) : results.length ? (
-            <>
-              <div className="shop-grid">
-                {results.map((shop, i) => (
-                  <ShopCard key={shop.id} shop={shop} eager={i < 3} />
-                ))}
-              </div>
-              <div className="text-center mt-8">
-                {list.hasNextPage && !filters.saved ? (
-                  <Button
-                    variant="outline"
-                    disabled={list.isFetchingNextPage}
-                    onClick={() => void list.fetchNextPage()}
-                  >
-                    {list.isFetchingNextPage ? "Loading…" : "Load more salons"}
-                  </Button>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    You’ve explored all {total} matching salons.
-                  </p>
-                )}
-              </div>
-            </>
           ) : (
-            <Empty
-              title="No salons match just yet"
-              description="Try another area or clear your filters."
-              action={
-                <Button variant="outline" onClick={() => nav("/shops")}>
-                  Clear all filters
-                </Button>
-              }
-            />
+            <>
+              <div className="discovery-filter-sliders">
+                <div className="distance-slider-box">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold flex items-center gap-1.5">
+                      <Navigation size={12} className="text-primary" />
+                      Distance slider
+                    </span>
+                    <strong className="tabular-nums text-primary">
+                      {filters.maxDistance
+                        ? `Within ${filters.maxDistance} km`
+                        : "Any (up to 10 km)"}
+                    </strong>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={10}
+                    step={0.5}
+                    value={filters.maxDistance ?? 10}
+                    aria-label="Maximum distance in kilometers"
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      change("maxDistance", val >= 10 ? undefined : val);
+                    }}
+                  />
+                  <div className="flex justify-between text-[10px] text-muted-foreground tabular-nums">
+                    <span>1 km</span>
+                    <span>5 km</span>
+                    <span>10+ km</span>
+                  </div>
+                </div>
+                <div className="neighborhood-slider-box">
+                  <div className="flex items-center justify-between gap-2 text-xs mb-2">
+                    <span className="font-semibold flex items-center gap-1.5">
+                      <MapPin size={12} className="text-primary" />
+                      Neighborhood filter
+                    </span>
+                    {selectedAreas.length > 0 && (
+                      <button
+                        type="button"
+                        className="text-[11px] font-semibold text-primary hover:underline"
+                        onClick={() => change("area", undefined)}
+                      >
+                        Reset ({selectedAreas.length})
+                      </button>
+                    )}
+                  </div>
+                  <div
+                    className="neighborhood-slider"
+                    role="group"
+                    aria-label="Filter by neighborhood"
+                  >
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={!selectedAreas.length ? "default" : "outline"}
+                      onClick={() => change("area", undefined)}
+                    >
+                      All areas
+                    </Button>
+                    {NEIGHBORHOODS.map((areaName) => {
+                      const active = selectedAreas.includes(areaName);
+                      return (
+                        <Button
+                          key={areaName}
+                          type="button"
+                          size="sm"
+                          variant={active ? "default" : "outline"}
+                          aria-pressed={active}
+                          onClick={() => toggleArea(areaName)}
+                        >
+                          {areaName}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              <div className="discovery-toolbar">
+                <span className="tabular-nums">
+                  {list.isPending ? "…" : total} salons to explore
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    className="filter-mobile"
+                    variant="outline"
+                    onClick={() => setMobile(true)}
+                  >
+                    <SlidersHorizontal />
+                    Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+                  </Button>
+                  <select
+                    aria-label="Sort salons"
+                    value={filters.sort || "recommended"}
+                    onChange={(e) => change("sort", e.target.value)}
+                  >
+                    <option value="recommended">Recommended</option>
+                    <option value="distance">Nearest first</option>
+                    <option value="rating">Top rated</option>
+                    <option value="price-low">Price: low to high</option>
+                    <option value="price-high">Price: high to low</option>
+                  </select>
+                </div>
+              </div>
+              <div className="filter-chips">
+                {Object.entries(filters)
+                  .filter(([k, v]) => v && k !== "sort" && k !== "ai")
+                  .map(([k, v]) => (
+                    <Button
+                      key={k}
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => change(k, undefined)}
+                    >
+                      {k === "maxPrice"
+                        ? `Under ₹${v}`
+                        : k === "maxDistance"
+                          ? `Within ${v} km`
+                          : k === "open"
+                            ? "Open now"
+                            : k === "saved"
+                              ? "Saved salons"
+                              : k === "rating"
+                                ? `${v}+ stars`
+                                : String(v)}
+                      <X size={12} />
+                    </Button>
+                  ))}
+              </div>
+              {list.isPending ? (
+                <div className="shop-grid">
+                  {[1, 2, 3].map((n) => (
+                    <div className="skeleton-card" key={n} />
+                  ))}
+                </div>
+              ) : list.error ? (
+                <ErrorState error={list.error} retry={() => void list.refetch()} />
+              ) : results.length ? (
+                <>
+                  <div className="shop-grid">
+                    {results.map((shop, i) => (
+                      <ShopCard key={shop.id} shop={shop} eager={i < 3} />
+                    ))}
+                  </div>
+                  <div className="text-center mt-8">
+                    {list.hasNextPage && !filters.saved ? (
+                      <Button
+                        variant="outline"
+                        disabled={list.isFetchingNextPage}
+                        onClick={() => void list.fetchNextPage()}
+                      >
+                        {list.isFetchingNextPage ? "Loading…" : "Load more salons"}
+                      </Button>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        You’ve explored all {total} matching salons.
+                      </p>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <Empty
+                  title="No salons match just yet"
+                  description="Try increasing your distance radius, selecting another area, or clearing filters."
+                  action={
+                    <Button variant="outline" onClick={() => nav("/shops")}>
+                      Clear all filters
+                    </Button>
+                  }
+                />
+              )}
+            </>
           )}
         </main>
       </div>
@@ -546,7 +918,6 @@ export function ShopDetail({ id: propId }) {
 
   const [selected, setSelected] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState("All");
-  const [reviewStar, setReviewStar] = useState(0);
   const [activeTab, setActiveTab] = useState("overview");
   const [gallery, setGallery] = useState(false);
   const [photo, setPhoto] = useState(0);
@@ -622,10 +993,6 @@ export function ShopDetail({ id: propId }) {
     categoryFilter === "All" ? services : services.filter((x) => x.category === categoryFilter);
   const chosen = services.filter((x) => selected.includes(x.id));
   const r = state ? rating(state, id) : { count: 0, average: null };
-  const allReviews = (state?.reviews ?? []).filter((x) => x.shopId === id && !x.hidden);
-  const filteredReviews = reviewStar
-    ? allReviews.filter((rv) => rv.rating === reviewStar)
-    : allReviews;
   const openInfo = shopOpenSummary(shop, now);
   const saved = isFavorite(id);
 
@@ -714,16 +1081,21 @@ export function ShopDetail({ id: propId }) {
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           <Button
             type="button"
             variant={saved ? "default" : "outline"}
+            className="min-h-[44px]"
             onClick={() => toggleFavorite(id)}
           >
             <Heart size={15} />
             {saved ? "Saved" : "Save"}
           </Button>
-          <Button asChild disabled={shop.operational !== "ACTIVE"}>
+          <Button
+            asChild
+            className="min-h-[44px] flex-1 md:flex-none"
+            disabled={shop.operational !== "ACTIVE"}
+          >
             <Link to={buildBookingUrl(id, "services", { services: selected.join(",") })}>
               Choose services <ArrowRight />
             </Link>
@@ -786,6 +1158,7 @@ export function ShopDetail({ id: propId }) {
                       <Button
                         variant={selected.includes(v.id) ? "default" : "outline"}
                         size="icon"
+                        className="min-h-[44px] min-w-[44px]"
                         aria-label={`${selected.includes(v.id) ? "Remove" : "Add"} ${v.name}`}
                         onClick={() => toggle(v.id)}
                       >
@@ -801,6 +1174,31 @@ export function ShopDetail({ id: propId }) {
                 />
               )}
             </div>
+            {chosen.length > 0 && (
+              <div className="mobile-inline-book" aria-label="Selected services summary">
+                <div>
+                  <strong className="block text-sm font-semibold">
+                    {chosen.length} {chosen.length === 1 ? "service" : "services"} ·{" "}
+                    <span className="tabular-nums">
+                      {money(chosen.reduce((a, v) => a + v.price, 0))}
+                    </span>
+                  </strong>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {chosen.reduce((a, v) => a + v.minutes, 0)} min · Pay at shop
+                  </span>
+                </div>
+                <Button
+                  asChild
+                  className="min-h-[44px] shrink-0"
+                  disabled={shop.operational !== "ACTIVE" || (state ? !eligible.length : false)}
+                >
+                  <Link to={buildBookingUrl(id, "services", { services: selected.join(",") })}>
+                    {shop.operational === "PAUSED" ? "Paused" : "Continue"}
+                    <ArrowRight />
+                  </Link>
+                </Button>
+              </div>
+            )}
           </section>
           <section className="detail-section" id="team">
             <h2>Meet the team</h2>
@@ -833,78 +1231,7 @@ export function ShopDetail({ id: propId }) {
                 ))}
             </div>
           </section>
-          <section className="detail-section" id="reviews">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="mb-0">
-                From the salon chair{" "}
-                <span className="text-sm text-muted-foreground">({r.count})</span>
-              </h2>
-              {allReviews.length > 0 && (
-                <div className="tabs-row mb-0">
-                  {[0, 5, 4, 3].map((stars) => (
-                    <Button
-                      key={stars}
-                      type="button"
-                      size="sm"
-                      variant={reviewStar === stars ? "default" : "outline"}
-                      onClick={() => setReviewStar(stars)}
-                    >
-                      {stars === 0 ? "All" : `${stars}★`}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </div>
-            {allReviews.length > 0 && (
-              <div className="rating-bars mb-5">
-                {[5, 4, 3, 2, 1].map((stars) => {
-                  const count = allReviews.filter((rv) => rv.rating === stars).length;
-                  const pct = Math.round((count / allReviews.length) * 100);
-                  return (
-                    <div key={stars} className="rating-bar-row">
-                      <span>{stars}★</span>
-                      <div className="rating-bar-track">
-                        <div className="rating-bar-fill" style={{ width: `${pct}%` }} />
-                      </div>
-                      <span>{count}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            {filteredReviews.map((rv) => (
-              <div className="review-row" key={rv.id}>
-                <div className="flex justify-between gap-4">
-                  <h3>{rv.customerName}</h3>
-                  <span className="text-xs text-warning">
-                    {"★".repeat(rv.rating)}
-                    {"☆".repeat(5 - rv.rating)}
-                  </span>
-                </div>
-                <p>{rv.text}</p>
-                <small className="text-xs text-muted-foreground">
-                  {rv.date.slice(0, 10)} · Verified visit review
-                </small>
-              </div>
-            ))}
-            {allReviews.length > 0 && !filteredReviews.length && (
-              <Empty
-                title="No reviews with this rating"
-                description="Try switching back to see all customer feedback."
-                action={
-                  <Button variant="outline" size="sm" onClick={() => setReviewStar(0)}>
-                    Show all reviews
-                  </Button>
-                }
-              />
-            )}
-            {!r.count && (
-              <Empty
-                title="A fresh start"
-                description="No reviews yet. Reviews are available after completed appointments."
-              />
-            )}
-          </section>
+          <ShopReviews shopId={id} shopName={shop.name} />
           <section className="detail-section" id="about">
             <h2>About &amp; hours</h2>
             <p>{shop.address}</p>

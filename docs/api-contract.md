@@ -41,7 +41,11 @@ Proposed contracts, relative to `/api/v1`. Nothing here asserts the Spring Boot 
 - Staff leave: list own requests, withdraw; owner approve/reject (`blockDecision`), edit a block.
 - Ticket detail and a related-booking field on tickets; review report as a ticket category.
 - Weekly hours shape: seven days of `{open,start,end,breakStart,breakEnd}` for shops and staff.
-- Listing extensions: service-category and open-now filters, category chips on the card DTO.
+- Listing extensions: comma-separated `area`, `maxDistance` (km), `sort=distance`, service-category and open-now filters, category chips on the card DTO.
+- **AI Visit Planner (`POST /api/v1/ai/visit-planner`)**:
+  - Request: `{ "prompt": "I have to go to a marriage today evening", "timezone": "Asia/Kolkata", "now": "2026-12-12T10:00:00Z" }`
+  - Response: `{ "intent": { "prompt": "...", "occasion": "Marriage / Celebration", "targetDate": "YYYY-MM-DD", "dayLabel": "Today", "timeWindow": "evening", "windowLabel": "Evening (5:00 pm onwards)", "categories": ["Haircut", "Beard", "Facial"], "area": null }, "items": [{ "shop": ShopDTO, "recommendedServices": ServiceDTO[], "matchingSlots": AvailabilitySlotDTO[], "totalMatchingSlots": 8, "targetDate": "YYYY-MM-DD", "reason": "..." }] }`
+  - Only salons with open `matchingSlots` on that exact `targetDate` and `timeWindow` should be returned.
 - Private document viewing (no documents are collected in the demo).
 - Open policy question: whether edits to an approved salon need re-approval.
 

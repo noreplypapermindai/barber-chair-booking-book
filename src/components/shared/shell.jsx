@@ -15,10 +15,12 @@ import {
   FlaskConical,
   RotateCcw,
   Bell,
+  Heart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal, Confirm } from "./ui";
 import { useStore, useCommand } from "@/lib/api/hooks";
+import { useFavorites } from "@/lib/utils";
 import { currentUser } from "@/mocks/engine";
 import { brand, dataMode } from "@/config/brand";
 import { roleHome } from "@/features/auth/auth";
@@ -30,6 +32,7 @@ export function Shell({ children }) {
   const path = useLocation().pathname;
   const nav = useNavigate();
   const cmd = useCommand();
+  const { favorites } = useFavorites();
 
   const [roles, setRoles] = useState(false);
   const [city, setCity] = useState(false);
@@ -40,6 +43,8 @@ export function Shell({ children }) {
   // Live unread notification count for the signed-in user.
   const unreadCount =
     state && user ? state.notices.filter((n) => n.userId === user.id && !n.read).length : 0;
+
+  const favoritesPath = user?.role === "CUSTOMER" ? "/account/favorites" : "/shops?saved=true";
 
   async function switchRole(role) {
     await cmd.mutateAsync({ kind: "demoLogin", role });
@@ -67,10 +72,63 @@ export function Shell({ children }) {
             </span>
             <ChevronDown size={12} />
           </Button>
+          <div className="mobile-header-actions">
+            {(!user || user.role === "CUSTOMER") && (
+              <Link
+                to={favoritesPath}
+                className="mobile-icon-btn"
+                aria-label="Saved Favorites"
+                title="Saved Favorites"
+              >
+                <Heart size={18} />
+                {favorites.length > 0 && <span className="live-count">{favorites.length}</span>}
+              </Link>
+            )}
+            {user?.role === "CUSTOMER" && (
+              <Link
+                to="/account/notifications"
+                className="mobile-icon-btn"
+                aria-label="Notifications"
+              >
+                <Bell size={18} />
+                {unreadCount > 0 && <span className="live-count">{unreadCount}</span>}
+              </Link>
+            )}
+            {user ? (
+              <button
+                type="button"
+                className="mobile-icon-btn"
+                aria-label="Sign out"
+                title="Sign out"
+                onClick={async () => {
+                  await cmd.mutateAsync({ kind: "logout" });
+                  nav("/login", { replace: true });
+                }}
+              >
+                <LogOut size={18} />
+              </button>
+            ) : (
+              <Button asChild variant="outline" size="sm" className="min-h-[38px] px-3 text-xs">
+                <Link to="/login">Sign in</Link>
+              </Button>
+            )}
+          </div>
           <nav className="header-links" aria-label="Main navigation">
             <Link to="/shops" className={path.startsWith("/shops") ? "nav-active" : ""}>
               Explore salons
             </Link>
+            {(!user || user.role === "CUSTOMER") && (
+              <Link
+                to={favoritesPath}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                  path === "/account/favorites" ? "nav-active" : ""
+                }`}
+              >
+                <Heart size={14} />
+                Saved Favorites
+                {favorites.length > 0 && <span className="live-count">{favorites.length}</span>}
+              </Link>
+            )}
             <Link to="/register/owner">
               List your salon <ArrowRight size={12} className="inline ml-1" />
             </Link>
@@ -200,26 +258,29 @@ export function Shell({ children }) {
       <nav className="mobile-nav" aria-label="Mobile navigation">
         <Link to="/" className={path === "/" ? "active" : ""}>
           <Home />
-          Home
+          <span>Home</span>
         </Link>
         <Link to="/shops" className={path.startsWith("/shops") ? "active" : ""}>
           <Search />
-          Explore
+          <span>Explore</span>
         </Link>
         <Link
           to={user ? roleHome[user.role] : "/account/bookings"}
-          className={workspace ? "active" : ""}
+          className={workspace && !path.startsWith("/account/profile") ? "active" : ""}
         >
           <CalendarDays />
-          {user && user.role !== "CUSTOMER" ? "Workspace" : "Bookings"}
+          <span>{user && user.role !== "CUSTOMER" ? "Workspace" : "Bookings"}</span>
         </Link>
         <Link
           to={
             user?.role === "CUSTOMER" ? "/account/profile" : user ? roleHome[user.role] : "/login"
           }
+          className={
+            path === "/login" || path === "/register" || path === "/account/profile" ? "active" : ""
+          }
         >
           <User />
-          {user ? user.name.split(" ")[0] : "Account"}
+          <span>{user ? user.name.split(" ")[0] : "Sign in"}</span>
         </Link>
       </nav>
       <Modal

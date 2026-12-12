@@ -16,8 +16,10 @@ import {
   User,
   CalendarOff,
   ClipboardList,
+  Heart,
 } from "lucide-react";
 import { useStore } from "@/lib/api/hooks";
+import { useFavorites } from "@/lib/utils";
 import { currentUser } from "@/mocks/engine";
 import { Empty } from "@/components/shared/ui";
 
@@ -37,6 +39,7 @@ const ownerLinks = [
 
 const customerLinks = [
   { to: "/account/bookings", name: "My appointments", icon: CalendarDays },
+  { to: "/account/favorites", name: "Saved favorites", icon: Heart },
   { to: "/account/profile", name: "My profile", icon: User },
   { to: "/account/notifications", name: "Notifications", icon: Bell },
   { to: "/account/support", name: "Support", icon: LifeBuoy },
@@ -60,6 +63,7 @@ const adminLinks = [
 export function Workspace({ children }) {
   const s = useStore();
   const path = useLocation().pathname;
+  const { favorites } = useFavorites();
   const u = s ? currentUser(s) : null;
 
   if (!u) {
@@ -82,6 +86,9 @@ export function Workspace({ children }) {
   // Compute live contextual badges for sidebar links.
   const badgeFor = (to) => {
     if (!s) return 0;
+    if (to === "/account/favorites") {
+      return favorites.length;
+    }
     if (to === "/account/notifications") {
       return s.notices.filter((n) => n.userId === u.id && !n.read).length;
     }

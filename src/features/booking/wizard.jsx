@@ -199,6 +199,7 @@ export function Wizard({ step }) {
                       <Button
                         variant={selected.includes(v.id) ? "default" : "outline"}
                         size="icon"
+                        className="min-h-[44px] min-w-[44px]"
                         aria-label={`${selected.includes(v.id) ? "Remove" : "Add"} ${v.name}`}
                         onClick={() =>
                           setSelected((a) =>
@@ -366,7 +367,7 @@ export function Wizard({ step }) {
                     {staff ? eligible.find((x) => x.id === staff)?.name : "Any available stylist"}
                   </p>
                 </div>
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="sm" className="min-h-[44px]">
                   <Link to={buildStepUrl(shopId, "slot", nextOpts)}>Edit time</Link>
                 </Button>
               </div>
@@ -391,6 +392,32 @@ export function Wizard({ step }) {
               No single stylist can provide all these services. Please change your selection.
             </p>
           )}
+          {step !== "review" &&
+            ((step === "services" && services.length > 0 && (!state || eligible.length > 0)) ||
+              (step === "slot" && !!start)) && (
+              <div className="mobile-inline-book" aria-label="Step summary">
+                <div>
+                  <strong className="block text-sm font-semibold tabular-nums">
+                    {step === "slot" && start
+                      ? formatTime(start)
+                      : `${services.length} ${services.length === 1 ? "service" : "services"}`}{" "}
+                    · {money(services.reduce((a, v) => a + v.price, 0))}
+                  </strong>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {services.reduce((a, v) => a + v.minutes, 0)} min · Pay at shop
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  className="min-h-[44px] shrink-0"
+                  disabled={cmd.isPending}
+                  onClick={() => void next()}
+                >
+                  Continue
+                  <ArrowRight />
+                </Button>
+              </div>
+            )}
         </main>
         <aside className="booking-summary">
           <div className="flex items-center gap-3 mb-5">
@@ -436,7 +463,7 @@ export function Wizard({ step }) {
             <span>{money(services.reduce((a, v) => a + v.price, 0))}</span>
           </div>
           <Button
-            className="w-full mt-5"
+            className="w-full mt-5 min-h-[48px]"
             onClick={() => void next()}
             disabled={
               cmd.isPending ||
@@ -511,7 +538,7 @@ export function Confirmation() {
           <span>{money(b.total)}</span>
         </div>
         <p className="text-xs text-muted-foreground mt-4">
-          Reference BB-{b.id.slice(0, 8).toUpperCase()}
+          Reference GG-{b.id.slice(0, 8).toUpperCase()}
         </p>
         {b.status === "CONFIRMED" && (
           <div className="notice-box mt-4">
@@ -519,11 +546,11 @@ export function Confirmation() {
             This is an appointment summary, not a paid invoice.
           </div>
         )}
-        <div className="flex gap-3 mt-6">
-          <Button asChild>
+        <div className="flex flex-wrap gap-3 mt-6">
+          <Button asChild className="min-h-[44px]">
             <Link to={`/account/bookings/${id}`}>View appointment</Link>
           </Button>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="min-h-[44px]">
             <Link to="/shops">Back to explore</Link>
           </Button>
         </div>

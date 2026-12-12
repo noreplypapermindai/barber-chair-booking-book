@@ -149,7 +149,7 @@ export function Modal({ title, description, open, onClose, children }) {
         if (!v) onClose();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto overflow-x-hidden modal-scroll">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description ?? "Make your selection below."}</DialogDescription>
         {children}
@@ -166,7 +166,7 @@ export function Confirm({ title, description, onConfirm, children }) {
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" className="min-h-[40px]" onClick={() => setOpen(true)}>
         {children}
       </Button>
       <Modal title={title} description={description} open={open} onClose={() => setOpen(false)}>

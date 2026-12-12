@@ -202,6 +202,16 @@ export function AppRoutes() {
         }
       />
       <Route
+        path="/account/favorites"
+        element={
+          <RequireRole role="CUSTOMER">
+            <TitledRoute title="Saved favorites">
+              <Account view="favorites" />
+            </TitledRoute>
+          </RequireRole>
+        }
+      />
+      <Route
         path="/account/notifications"
         element={
           <RequireRole role="CUSTOMER">
@@ -519,9 +529,14 @@ export default function App() {
       }),
   );
 
+  const routerBase =
+    import.meta.env.BASE_URL && import.meta.env.BASE_URL !== "/"
+      ? import.meta.env.BASE_URL.replace(/\/+$/, "")
+      : "/";
+
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={routerBase}>
         <ScrollToTop />
         <AppErrorBoundary>
           <Shell>

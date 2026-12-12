@@ -5,9 +5,10 @@ import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Field, Empty, Confirm, Modal, StatusBadge } from "@/components/shared/ui";
 import { useStore, useCommand } from "@/lib/api/hooks";
-import { currentUser, availability, terminal } from "@/mocks/engine";
+import { currentUser, availability, terminal, normalizeReminder } from "@/mocks/engine";
 import { formatDate, formatTime, money, nextDate } from "@/config/brand";
 import { Workspace } from "./layout";
+import { StarPicker } from "@/features/public/reviews";
 
 // The bookings the signed-in user may see: own for customers, own salons for owners, own chair for staff, all for admin.
 export function visibleBookings(s) {
@@ -46,7 +47,12 @@ export function BookingRow({ booking: b, state: s }) {
       </div>
       <StatusBadge value={b.status} />
       {u?.role !== "ADMIN" && (
-        <Button variant="outline" size="sm" asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-h-[44px] sm:min-h-[36px] ml-auto"
+          asChild
+        >
           <Link to={`${base}/${b.id}`}>View</Link>
         </Button>
       )}
@@ -122,7 +128,7 @@ export function Appointment({ id: propId }) {
       <div className="workspace-header">
         <div>
           <div className="eyebrow">
-            BB-{b.id.slice(0, 8).toUpperCase()} · {b.source.toLowerCase()}
+            GG-{b.id.slice(0, 8).toUpperCase()} · {b.source.toLowerCase()}
           </div>
           <h1>{shop?.name}</h1>
           <p>
@@ -160,6 +166,18 @@ export function Appointment({ id: propId }) {
             <div className="notice-box mt-5">
               Your check-in code<div className="checkin-code">{b.code}</div>Share it with your
               stylist when you arrive.
+            </div>
+          )}
+          {u.role === "CUSTOMER" && !terminal.includes(b.status) && (
+            <div className="notice-box mt-4">
+              {(() => {
+                const rem = normalizeReminder(b, u);
+                if (!rem.enabled) return "Reminders are paused for this visit.";
+                return `Reminder: ${rem.channel === "BOTH" ? "Push & SMS" : rem.channel === "SMS" ? "SMS" : "Push notification"} scheduled for ${formatDate(rem.scheduledFor)} at ${formatTime(rem.scheduledFor)}.`;
+              })()}{" "}
+              <Link to="/account/bookings" className="text-primary font-semibold underline ml-1">
+                Manage reminders
+              </Link>
             </div>
           )}
           <div className="record-actions mt-6">
@@ -286,17 +304,7 @@ export function Appointment({ id: propId }) {
             >
               <h2 className="data-title">How was your visit?</h2>
               <Field label="Your rating">
-                <select
-                  className="form-input"
-                  value={rating}
-                  onChange={(e) => setRating(Number(e.target.value))}
-                >
-                  {[5, 4, 3, 2, 1].map((v) => (
-                    <option value={v} key={v}>
-                      {v} stars
-                    </option>
-                  ))}
-                </select>
+                <StarPicker value={rating} onChange={setRating} />
               </Field>
               <Field label="Your review">
                 <textarea

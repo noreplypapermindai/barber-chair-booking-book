@@ -54,26 +54,57 @@ export function StaffPage({ view }) {
         </div>
       </div>
       {/* ===== Screen: Overview ===== */}
-      {view === "dashboard" && (
-        <>
-          <h2 className="data-title">Today ({todayList.length})</h2>
-          {todayList.map((b) => (
-            <BookingRow key={b.id} booking={b} state={s} />
-          ))}
-          {!todayList.length && (
-            <Empty
-              title="No appointments today"
-              description="Assigned bookings will appear here after a customer books or an owner creates a walk-in."
-            />
-          )}
-          <h2 className="data-title mt-8">Upcoming &amp; recent appointments</h2>
-          {bookings
-            .filter((b) => indiaDate(new Date(b.startAt)) !== indiaDate())
-            .map((b) => (
-              <BookingRow key={b.id} booking={b} state={s} />
-            ))}
-        </>
-      )}
+      {view === "dashboard" &&
+        (() => {
+          const activeList = bookings.filter((b) => !terminal.includes(b.status));
+          const checkedOrActive = bookings.filter((b) =>
+            ["CHECKED_IN", "IN_SERVICE"].includes(b.status),
+          );
+          const completedCount = bookings.filter((b) => b.status === "COMPLETED").length;
+
+          return (
+            <>
+              <div className="stats dashboard-stats" aria-label="Staff agenda summary">
+                <div className="stat">
+                  <p>Today’s visits</p>
+                  <strong className="tabular-nums">{todayList.length}</strong>
+                  <span className="stat-sub">Scheduled for today</span>
+                </div>
+                <div className={`stat ${checkedOrActive.length > 0 ? "stat-highlight" : ""}`}>
+                  <p>In chair / waiting</p>
+                  <strong className="tabular-nums">{checkedOrActive.length}</strong>
+                  <span className="stat-sub">Checked in or in service</span>
+                </div>
+                <div className="stat">
+                  <p>Upcoming assigned</p>
+                  <strong className="tabular-nums">{activeList.length}</strong>
+                  <span className="stat-sub">Total active queue</span>
+                </div>
+                <div className="stat">
+                  <p>Completed</p>
+                  <strong className="tabular-nums">{completedCount}</strong>
+                  <span className="stat-sub">Finished services</span>
+                </div>
+              </div>
+              <h2 className="data-title">Today ({todayList.length})</h2>
+              {todayList.map((b) => (
+                <BookingRow key={b.id} booking={b} state={s} />
+              ))}
+              {!todayList.length && (
+                <Empty
+                  title="No appointments today"
+                  description="Assigned bookings will appear here after a customer books or an owner creates a walk-in."
+                />
+              )}
+              <h2 className="data-title mt-8">Upcoming &amp; recent appointments</h2>
+              {bookings
+                .filter((b) => indiaDate(new Date(b.startAt)) !== indiaDate())
+                .map((b) => (
+                  <BookingRow key={b.id} booking={b} state={s} />
+                ))}
+            </>
+          );
+        })()}
       {/* ===== Screen: Leave requests ===== */}
       {view === "leave" && person && shop && (
         <div className="two-col">

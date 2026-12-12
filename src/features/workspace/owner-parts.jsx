@@ -67,48 +67,69 @@ export function WeekHoursEditor({ value, base, onChange, label }) {
             </label>
             {d.open ? (
               <>
-                <input
-                  className="form-input"
-                  type="number"
-                  min={0}
-                  max={23}
-                  aria-label={`${name} start hour`}
-                  value={d.start}
-                  onChange={(e) => set(i, { start: Number(e.target.value) })}
-                />
-                <input
-                  className="form-input"
-                  type="number"
-                  min={1}
-                  max={24}
-                  aria-label={`${name} end hour`}
-                  value={d.end}
-                  onChange={(e) => set(i, { end: Number(e.target.value) })}
-                />
-                <input
-                  className="form-input"
-                  type="number"
-                  min={0}
-                  max={23}
-                  placeholder="—"
-                  aria-label={`${name} break start hour`}
-                  value={d.breakStart ?? ""}
-                  onChange={(e) => set(i, { breakStart: num(e.target.value) })}
-                />
-                <input
-                  className="form-input"
-                  type="number"
-                  min={1}
-                  max={24}
-                  placeholder="—"
-                  aria-label={`${name} break end hour`}
-                  value={d.breakEnd ?? ""}
-                  onChange={(e) => set(i, { breakEnd: num(e.target.value) })}
-                />
+                <div className="min-w-0">
+                  <span className="text-[11px] text-muted-foreground sm:hidden mb-1 block">
+                    Opens (24h)
+                  </span>
+                  <input
+                    className="form-input"
+                    type="number"
+                    min={0}
+                    max={23}
+                    aria-label={`${name} start hour`}
+                    value={d.start}
+                    onChange={(e) => set(i, { start: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] text-muted-foreground sm:hidden mb-1 block">
+                    Closes (24h)
+                  </span>
+                  <input
+                    className="form-input"
+                    type="number"
+                    min={1}
+                    max={24}
+                    aria-label={`${name} end hour`}
+                    value={d.end}
+                    onChange={(e) => set(i, { end: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] text-muted-foreground sm:hidden mb-1 block">
+                    Break from
+                  </span>
+                  <input
+                    className="form-input"
+                    type="number"
+                    min={0}
+                    max={23}
+                    placeholder="—"
+                    aria-label={`${name} break start hour`}
+                    value={d.breakStart ?? ""}
+                    onChange={(e) => set(i, { breakStart: num(e.target.value) })}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] text-muted-foreground sm:hidden mb-1 block">
+                    Break to
+                  </span>
+                  <input
+                    className="form-input"
+                    type="number"
+                    min={1}
+                    max={24}
+                    placeholder="—"
+                    aria-label={`${name} break end hour`}
+                    value={d.breakEnd ?? ""}
+                    onChange={(e) => set(i, { breakEnd: num(e.target.value) })}
+                  />
+                </div>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
+                  className="col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-[32px]"
                   aria-label={`Copy ${name} to every day`}
                   onClick={() => onChange(week.map(() => ({ ...d })))}
                 >

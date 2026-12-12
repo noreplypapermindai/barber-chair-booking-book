@@ -38,6 +38,31 @@ export function currentUser(s) {
   return s.users.find((u) => u.id === s.sessionId && u.active) ?? null;
 }
 
+// Resolves effective SMS/Push reminder configuration for an appointment.
+export function normalizeReminder(booking, user) {
+  const fallbackChannel =
+    user?.reminderSettings?.channel ?? (user?.preferences === false ? "OFF" : "PUSH");
+  const fallbackLead = Number(user?.reminderSettings?.leadMinutes ?? 120);
+  const r = booking?.reminder ?? {};
+  const channel = r.channel ?? fallbackChannel;
+  const enabled = r.enabled !== undefined ? Boolean(r.enabled) : channel !== "OFF";
+  const leadMinutes = Number(r.leadMinutes ?? fallbackLead);
+  const scheduledFor =
+    r.scheduledFor ??
+    new Date(new Date(booking.startAt).getTime() - leadMinutes * 60000).toISOString();
+
+  return {
+    enabled,
+    channel: enabled ? (channel === "OFF" ? "PUSH" : channel) : "OFF",
+    leadMinutes,
+    phone: r.phone ?? user?.phone ?? "",
+    status: !enabled ? "OFF" : r.status === "SENT" ? "SENT" : "SCHEDULED",
+    scheduledFor,
+    lastSentAt: r.lastSentAt ?? null,
+    lastChannel: r.lastChannel ?? null,
+  };
+}
+
 // Makes sure the signed-in user owns this salon; otherwise stops.
 export function assertOwner(s, shopId) {
   const u = currentUser(s);
@@ -55,17 +80,42 @@ export function rating(s, id) {
   };
 }
 
-// The public salon list: applies search, filters and sorting, then returns one page.
+const AREA_DISTANCES = {
+  "Napier Town": 0.8,
+  "Wright Town": 1.6,
+  "Civil Lines": 2.4,
+  Gorakhpur: 3.8,
+  "Vijay Nagar": 5.2,
+};
+
+// Distance in km from city center, falling back cleanly for older saved stores.
+export function shopDistance(shop) {
+  if (typeof shop?.distanceKm === "number" && Number.isFinite(shop.distanceKm)) {
+    return shop.distanceKm;
+  }
+  return AREA_DISTANCES[shop?.area] ?? 3.0;
+}
+
+// The public salon list: applies search, area, distance, filters and sorting, then returns one page.
 export function listShops(s, f = {}) {
   let rows = s.shops.filter((x) => x.approval === "APPROVED" && x.operational !== "SUSPENDED");
   const q = (f.q || "").toLowerCase();
+  const areaList = f.area
+    ? String(f.area)
+        .split(",")
+        .map((a) => a.trim())
+        .filter(Boolean)
+    : [];
+  const maxDist = f.maxDistance ? Number(f.maxDistance) : null;
+
   rows = rows.filter(
     (x) =>
       (!q ||
         [x.name, x.area, ...x.services.filter((v) => v.active).map((v) => v.name)].some((v) =>
           v.toLowerCase().includes(q),
         )) &&
-      (!f.area || x.area === f.area) &&
+      (!areaList.length || areaList.includes(x.area)) &&
+      (!maxDist || shopDistance(x) <= maxDist) &&
       (!f.type || x.type === f.type) &&
       (!f.category || x.services.some((v) => v.active && v.category === f.category)) &&
       (!f.maxPrice || x.services.some((v) => v.active && v.price <= Number(f.maxPrice) * 100)) &&
@@ -78,6 +128,7 @@ export function listShops(s, f = {}) {
   };
   if (f.sort === "rating")
     rows.sort((a, b) => (rating(s, b.id).average ?? 0) - (rating(s, a.id).average ?? 0));
+  if (f.sort === "distance") rows.sort((a, b) => shopDistance(a) - shopDistance(b));
   if (f.sort === "price-low") rows.sort((a, b) => min(a) - min(b));
   if (f.sort === "price-high") rows.sort((a, b) => min(b) - min(a));
   const page = Number(f.page ?? 0);
@@ -87,6 +138,174 @@ export function listShops(s, f = {}) {
     size: 12,
     totalElements: rows.length,
     hasNext: (page + 1) * 12 < rows.length,
+  };
+}
+
+const istHour = (iso) =>
+  Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(iso)),
+  );
+
+// Natural-language visit planner used locally in mock mode (mirrored by Spring Boot POST /ai/visit-planner in http mode).
+export function planVisitIntent(s, rawPrompt, now = new Date()) {
+  const prompt = String(rawPrompt || "").trim();
+  const text = prompt.toLowerCase();
+  if (!text) {
+    return { intent: null, items: [] };
+  }
+
+  // 1. Target day resolution (strictly filters to that day only).
+  let dayOffset = 0;
+  let dayLabel = "Today";
+  if (/\btomorrow\b|\bkal\b/.test(text)) {
+    dayOffset = 1;
+    dayLabel = "Tomorrow";
+  } else if (/\bday after\b/.test(text)) {
+    dayOffset = 2;
+    dayLabel = "In 2 days";
+  } else if (
+    /\btoday\b|\btonight\b|\bthis evening\b|\bthis afternoon\b|\bthis morning\b/.test(text)
+  ) {
+    dayOffset = 0;
+    dayLabel = "Today";
+  } else {
+    const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    const matchedDayIdx = days.findIndex((d) => text.includes(d));
+    if (matchedDayIdx >= 0) {
+      for (let i = 0; i < 7; i += 1) {
+        const candidate = nextDate(i, now);
+        if (weekday(candidate) === matchedDayIdx) {
+          dayOffset = i;
+          dayLabel = i === 0 ? "Today" : days[matchedDayIdx].replace(/^./, (c) => c.toUpperCase());
+          break;
+        }
+      }
+    }
+  }
+  const targetDate = nextDate(dayOffset, now);
+
+  // 2. Time-of-day window resolution.
+  let timeWindow = "all";
+  let windowLabel = "All day";
+  if (/\b(morning|subah|am)\b/.test(text)) {
+    timeWindow = "morning";
+    windowLabel = "Morning (before 12:00 pm)";
+  } else if (/\b(afternoon|dopahar)\b/.test(text)) {
+    timeWindow = "afternoon";
+    windowLabel = "Afternoon (12:00 pm – 5:00 pm)";
+  } else if (/\b(evening|tonight|night|shaam|pm)\b/.test(text)) {
+    timeWindow = "evening";
+    windowLabel = "Evening (5:00 pm onwards)";
+  }
+
+  // 3. Occasion & service category intent.
+  let occasion = "General grooming";
+  let categories = ["Haircut"];
+  if (
+    /\b(marriage|wedding|shaadi|shadi|reception|sangeet|haldi|party|function|event|festival|date)\b/.test(
+      text,
+    )
+  ) {
+    occasion = "Marriage / Celebration";
+    categories = ["Haircut", "Beard", "Facial", "Hair color", "Bridal/Makeup", "Women's grooming"];
+  } else if (/\b(bridal|bride|makeup|mehendi)\b/.test(text)) {
+    occasion = "Bridal & styling";
+    categories = ["Bridal/Makeup", "Women's grooming", "Facial", "Haircut"];
+  } else if (/\b(spa|massage|relax|stress|headache)\b/.test(text)) {
+    occasion = "Relaxation & spa";
+    categories = ["Spa", "Facial"];
+  } else {
+    const picked = [];
+    if (/\b(haircut|hair|cut|trim|style)\b/.test(text)) picked.push("Haircut");
+    if (/\b(beard|shave|moustache)\b/.test(text)) picked.push("Beard");
+    if (/\b(facial|glow|cleanup|skin)\b/.test(text)) picked.push("Facial");
+    if (/\b(color|colour|dye|highlights)\b/.test(text)) picked.push("Hair color");
+    if (picked.length) {
+      occasion = picked.join(" & ");
+      categories = picked;
+    }
+  }
+
+  // 4. Optional salon audience & neighborhood hints.
+  const wantGents = /\b(men|man|male|gents|groom|boy|he|his|barber)\b/.test(text);
+  const wantLadies = /\b(women|woman|female|ladies|bride|girl|she|her)\b/.test(text);
+  const areaMatch = ["Wright Town", "Vijay Nagar", "Napier Town", "Civil Lines", "Gorakhpur"].find(
+    (a) => text.includes(a.toLowerCase()),
+  );
+
+  const matchSlotWindow = (slot) => {
+    const h = istHour(slot.startAt);
+    if (timeWindow === "morning") return h < 12;
+    if (timeWindow === "afternoon") return h >= 12 && h < 17;
+    if (timeWindow === "evening") return h >= 17;
+    return true;
+  };
+
+  const candidates = s.shops
+    .filter((x) => x.approval === "APPROVED" && x.operational === "ACTIVE")
+    .filter((x) => !areaMatch || x.area === areaMatch)
+    .filter((x) => {
+      if (wantGents && !wantLadies) return x.type === "GENTS" || x.type === "UNISEX";
+      if (wantLadies && !wantGents) return x.type === "LADIES" || x.type === "UNISEX";
+      return true;
+    })
+    .map((shop) => {
+      const active = shop.services.filter((sv) => sv.active);
+      // Pick up to 2 best occasion-matching services (or fallback to Haircut) that at least one active stylist can perform together.
+      const occasionMatched = active.filter((sv) => categories.includes(sv.category));
+      const pool = occasionMatched.length ? occasionMatched : active.slice(0, 1);
+
+      let chosen = pool.slice(0, 2);
+      const canSingleStylist = (list) =>
+        s.staff.some(
+          (st) =>
+            st.shopId === shop.id && st.active && list.every((sv) => st.serviceIds.includes(sv.id)),
+        );
+      if (!canSingleStylist(chosen)) {
+        chosen = pool.slice(0, 1);
+      }
+      if (!chosen.length) return null;
+
+      const daySlots = availability(
+        s,
+        shop.id,
+        chosen.map((sv) => sv.id),
+        targetDate,
+        null,
+        now,
+      ).filter(matchSlotWindow);
+
+      // Strict day-only enforcement: omit any shop without available capacity on that exact day & time window.
+      if (!daySlots.length) return null;
+
+      return {
+        shop,
+        recommendedServices: chosen,
+        matchingSlots: daySlots.slice(0, 6),
+        totalMatchingSlots: daySlots.length,
+        targetDate,
+        reason: `${occasion} ready · ${daySlots.length} slot${daySlots.length === 1 ? "" : "s"} open ${dayLabel.toLowerCase()}${timeWindow !== "all" ? ` (${timeWindow})` : ""}`,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => shopDistance(a.shop) - shopDistance(b.shop));
+
+  return {
+    intent: {
+      prompt,
+      occasion,
+      targetDate,
+      dayLabel,
+      timeWindow,
+      windowLabel,
+      categories,
+      area: areaMatch || null,
+    },
+    items: candidates,
   };
 }
 
@@ -213,7 +432,7 @@ export function availability(
     return [];
   const selected = shop.services.filter((x) => x.active && serviceIds.includes(x.id));
   if (selected.length !== new Set(serviceIds).size) return [];
-  if (date < indiaDate(now) || date > nextDate(shop.window - 1)) return [];
+  if (date < indiaDate(now) || date > nextDate(shop.window - 1, now)) return [];
   // Total length of the chosen services, in minutes.
   const duration = selected.reduce((a, v) => a + v.minutes, 0);
   // Staff who are active and can do every chosen service.
@@ -411,6 +630,9 @@ export function execute(input, c) {
       const staffId = slot.eligibleStaffIds[0];
       if (staffId === undefined || !shop) return fail("No eligible team member.");
       const services = shop.services.filter((x) => c.serviceIds.includes(x.id));
+      const prefChannel = u.reminderSettings?.channel ?? (u.preferences === false ? "OFF" : "PUSH");
+      const prefLead = Number(u.reminderSettings?.leadMinutes ?? 120);
+      const remEnabled = c.walkIn === undefined && prefChannel !== "OFF";
       const b = {
         id: c.intent,
         customerId: c.walkIn !== undefined ? 0 : u.id,
@@ -428,6 +650,14 @@ export function execute(input, c) {
         history: [`${timestamp}|Appointment ${shop.autoConfirm ? "confirmed" : "requested"}`],
         reschedules: 0,
         reviewed: false,
+        reminder: {
+          enabled: remEnabled,
+          channel: remEnabled ? prefChannel : "OFF",
+          leadMinutes: prefLead,
+          phone: u.phone || "",
+          status: remEnabled ? "SCHEDULED" : "OFF",
+          scheduledFor: new Date(new Date(slot.startAt).getTime() - prefLead * 60000).toISOString(),
+        },
       };
       s.bookings.unshift(b);
       notify(
@@ -699,7 +929,118 @@ export function execute(input, c) {
       u.name = c.name;
       u.phone = c.phone;
       u.preferences = c.preferences;
+      if (!c.preferences && u.reminderSettings) {
+        u.reminderSettings = { ...u.reminderSettings, channel: "OFF" };
+      } else if (c.preferences && u.reminderSettings?.channel === "OFF") {
+        u.reminderSettings = { ...u.reminderSettings, channel: "PUSH" };
+      }
       break;
+
+    case "reminderSettings": {
+      const allowedChannels = ["PUSH", "SMS", "BOTH", "OFF"];
+      const channel = allowedChannels.includes(c.channel) ? c.channel : "PUSH";
+      const leadMinutes = [30, 60, 120, 1440].includes(Number(c.leadMinutes))
+        ? Number(c.leadMinutes)
+        : 120;
+      const cleanPhone = typeof c.phone === "string" ? c.phone.trim() : u.phone || "";
+      if ((channel === "SMS" || channel === "BOTH") && cleanPhone.replace(/\D/g, "").length < 10) {
+        fail("Enter a valid 10-digit mobile number for SMS reminders.");
+      }
+      if (typeof c.phone === "string") u.phone = cleanPhone;
+      u.preferences = channel !== "OFF";
+      u.reminderSettings = { channel, leadMinutes, updatedAt: timestamp };
+      s.bookings
+        .filter((b) => b.customerId === u.id && !terminal.includes(b.status))
+        .forEach((b) => {
+          const enabled = channel !== "OFF";
+          b.reminder = {
+            enabled,
+            channel,
+            leadMinutes,
+            phone: u.phone || "",
+            status: enabled ? "SCHEDULED" : "OFF",
+            scheduledFor: new Date(
+              new Date(b.startAt).getTime() - leadMinutes * 60000,
+            ).toISOString(),
+            ...(b.reminder?.lastSentAt
+              ? { lastSentAt: b.reminder.lastSentAt, lastChannel: b.reminder.lastChannel }
+              : {}),
+          };
+        });
+      break;
+    }
+
+    case "bookingReminder": {
+      const b = authorizedBooking(s, c.bookingId);
+      if (u.role !== "CUSTOMER") fail("Only customers manage appointment reminders.", "FORBIDDEN");
+      if (terminal.includes(b.status)) {
+        fail("Finished appointments do not have reminders.");
+      }
+      const allowedChannels = ["PUSH", "SMS", "BOTH", "OFF"];
+      const channel = allowedChannels.includes(c.channel) ? c.channel : "PUSH";
+      const enabled = c.enabled !== undefined ? Boolean(c.enabled) : channel !== "OFF";
+      const leadMinutes = [30, 60, 120, 1440].includes(Number(c.leadMinutes))
+        ? Number(c.leadMinutes)
+        : 120;
+      const cleanPhone = typeof c.phone === "string" ? c.phone.trim() : u.phone || "";
+      if (
+        enabled &&
+        (channel === "SMS" || channel === "BOTH") &&
+        cleanPhone.replace(/\D/g, "").length < 10
+      ) {
+        fail("Enter a valid 10-digit mobile number to enable SMS reminders.");
+      }
+      if (typeof c.phone === "string" && cleanPhone) u.phone = cleanPhone;
+      b.reminder = {
+        enabled,
+        channel: enabled ? (channel === "OFF" ? "PUSH" : channel) : "OFF",
+        leadMinutes,
+        phone: cleanPhone || u.phone || "",
+        status: enabled ? "SCHEDULED" : "OFF",
+        scheduledFor: new Date(new Date(b.startAt).getTime() - leadMinutes * 60000).toISOString(),
+        ...(b.reminder?.lastSentAt
+          ? { lastSentAt: b.reminder.lastSentAt, lastChannel: b.reminder.lastChannel }
+          : {}),
+      };
+      break;
+    }
+
+    case "sendTestReminder": {
+      const b = authorizedBooking(s, c.bookingId);
+      if (u.role !== "CUSTOMER") fail("Only customers can preview reminders.", "FORBIDDEN");
+      if (terminal.includes(b.status)) {
+        fail("Cannot send a reminder for a finished appointment.");
+      }
+      const shop = s.shops.find((x) => x.id === b.shopId);
+      const cur = normalizeReminder(b, u);
+      const channel = c.channel === "SMS" ? "SMS" : c.channel === "BOTH" ? "BOTH" : "PUSH";
+      const cleanPhone = typeof c.phone === "string" ? c.phone.trim() : cur.phone || u.phone || "";
+      if ((channel === "SMS" || channel === "BOTH") && cleanPhone.replace(/\D/g, "").length < 10) {
+        fail("Enter a valid 10-digit mobile number to send an SMS reminder.");
+      }
+      if (typeof c.phone === "string" && cleanPhone) u.phone = cleanPhone;
+      const serviceList = b.services.map((v) => v.name).join(" + ");
+      const channelLabel =
+        channel === "BOTH" ? "SMS & Push" : channel === "SMS" ? "SMS" : "Push notification";
+      s.notices.unshift({
+        id: uid(),
+        userId: u.id,
+        text: `${channelLabel} reminder: ${serviceList} at ${shop?.name || "your salon"} on ${formatDate(b.startAt)} at ${formatTime(b.startAt)} (Code ${b.code}).`,
+        bookingId: b.id,
+        read: false,
+        date: timestamp,
+      });
+      b.reminder = {
+        ...cur,
+        enabled: true,
+        channel: c.channel || cur.channel || "PUSH",
+        phone: cleanPhone || u.phone || "",
+        status: "SENT",
+        lastSentAt: timestamp,
+        lastChannel: channel,
+      };
+      break;
+    }
 
     case "password":
       if (c.current !== u.password) fail("Current demo password is incorrect.");

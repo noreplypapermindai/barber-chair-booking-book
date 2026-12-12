@@ -5,7 +5,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, User, Store, Scissors, Shield } from "lucide-react";
+import { ArrowRight, User, Store, Scissors, Shield, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/shared/ui";
 import { useCommand, useStore } from "@/lib/api/hooks";
@@ -69,6 +69,7 @@ export function AuthPage({ mode = "login", owner = false }) {
   const [done, setDone] = useState(false);
   const [expired, setExpired] = useState(false);
   const [resent, setResent] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
 
@@ -257,6 +258,34 @@ export function AuthPage({ mode = "login", owner = false }) {
             : "Create an account to book your next appointment."
           : "Sign in to book, manage your appointments, or look after your salon."}
       </p>
+      {dataMode === "mock" && mode === "login" && (
+        <div className="demo-accounts-top">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="m-0">One-tap quick sign-in</h2>
+            <span className="text-[11px] text-muted-foreground">Instant demo access</span>
+          </div>
+          <div className="role-grid">
+            {[
+              { role: "CUSTOMER", label: "Customer", icon: User },
+              { role: "OWNER", label: "Salon owner", icon: Store },
+              { role: "STAFF", label: "Staff member", icon: Scissors },
+              { role: "ADMIN", label: "Administrator", icon: Shield },
+            ].map((r) => (
+              <Button
+                key={r.role}
+                type="button"
+                variant="outline"
+                className="min-h-[46px] justify-start px-3"
+                disabled={cmd.isPending}
+                onClick={() => void signIn(r.role)}
+              >
+                <r.icon size={16} />
+                {r.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
       <form
         className="form-grid"
         onSubmit={form.handleSubmit(async (value) => {
@@ -293,7 +322,12 @@ export function AuthPage({ mode = "login", owner = false }) {
       >
         {mode === "register" && (
           <Field label="Full name">
-            <input className="form-input" autoComplete="name" {...form.register("name")} />
+            <input
+              className="form-input"
+              autoComplete="name"
+              enterKeyHint="next"
+              {...form.register("name")}
+            />
             {form.formState.errors.name && (
               <span className="text-xs text-destructive">{form.formState.errors.name.message}</span>
             )}
@@ -303,7 +337,11 @@ export function AuthPage({ mode = "login", owner = false }) {
           <input
             className="form-input"
             type="email"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
             autoComplete="email"
+            enterKeyHint="next"
             placeholder="you@example.com"
             {...form.register("email")}
           />
@@ -312,13 +350,24 @@ export function AuthPage({ mode = "login", owner = false }) {
           )}
         </Field>
         <Field label="Password">
-          <input
-            className="form-input"
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            placeholder="At least 8 characters"
-            {...form.register("password")}
-          />
+          <div className="password-input-wrap">
+            <input
+              className="form-input"
+              type={showPw ? "text" : "password"}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              enterKeyHint="go"
+              placeholder="At least 8 characters"
+              {...form.register("password")}
+            />
+            <button
+              type="button"
+              className="password-toggle-btn"
+              aria-label={showPw ? "Hide password" : "Show password"}
+              onClick={() => setShowPw((v) => !v)}
+            >
+              {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
           {form.formState.errors.password && (
             <span className="text-xs text-destructive">
               {form.formState.errors.password.message}
@@ -326,16 +375,19 @@ export function AuthPage({ mode = "login", owner = false }) {
           )}
         </Field>
         {mode === "login" ? (
-          <Link to="/forgot-password" className="text-xs text-primary text-right">
-            Forgot password?
-          </Link>
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Pay at shop · No card saved</span>
+            <Link to="/forgot-password" className="text-primary font-semibold py-1">
+              Forgot password?
+            </Link>
+          </div>
         ) : (
           <label className="filter-option">
             <input type="checkbox" {...form.register("consent")} />I agree to the terms of service
             and pay-at-shop policy.
           </label>
         )}
-        <Button disabled={cmd.isPending}>
+        <Button type="submit" className="min-h-[46px]" disabled={cmd.isPending}>
           {cmd.isPending ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}
           <ArrowRight />
         </Button>
@@ -357,7 +409,7 @@ export function AuthPage({ mode = "login", owner = false }) {
           )}
         </p>
       </form>
-      {dataMode === "mock" && (
+      {dataMode === "mock" && mode !== "login" && (
         <div className="demo-accounts">
           <h2>Take the demo for a spin</h2>
           <div className="role-grid">
@@ -369,11 +421,13 @@ export function AuthPage({ mode = "login", owner = false }) {
             ].map((r) => (
               <Button
                 key={r.role}
+                type="button"
                 variant="outline"
+                className="min-h-[46px] justify-start px-3"
                 disabled={cmd.isPending}
                 onClick={() => void signIn(r.role)}
               >
-                <r.icon />
+                <r.icon size={16} />
                 {r.label}
               </Button>
             ))}

@@ -2,7 +2,7 @@ name: Deploy GullyGroom to GitHub Pages
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "master"]
   workflow_dispatch:
 
 permissions:
@@ -25,14 +25,25 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
+
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Build static site
         env:
           VITE_DATA_MODE: mock
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path || '/' }}
         run: npm run build
 
       - name: Upload artifact

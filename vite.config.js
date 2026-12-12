@@ -6,8 +6,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoName = process.env.GITHUB_REPOSITORY?.split("/")[1];
-const rawBase = process.env.VITE_BASE_PATH || (repoName ? `/${repoName}/` : "/");
+const [ownerName, repoName] = (process.env.GITHUB_REPOSITORY ?? "").split("/");
+const isUserSite = Boolean(
+  ownerName && repoName && repoName.toLowerCase() === `${ownerName.toLowerCase()}.github.io`,
+);
+const fallbackBase = repoName && !isUserSite ? `/${repoName}/` : "/";
+const rawBase = process.env.VITE_BASE_PATH || fallbackBase;
 const base = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 const pathSegmentsToKeep = base === "/" ? 0 : base.split("/").filter(Boolean).length;
 

@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,9 +28,11 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Application architecture
+
 - Keep TanStack Start file routes and the existing query provider; the hosted template requires this routing stack rather than React Router or a new SPA bootstrap.
 - Route files are thin lazy-split surfaces; business screens live in feature modules so the same domain actions and shared role layouts are reused.
 - Keep synthetic browser persistence behind the typed API adapter and validate every mock mutation in the domain engine; route guards alone are not resource authorization.

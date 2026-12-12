@@ -1,4 +1,5 @@
 # Phase 1 roadmap
+
 - [x] Design system, configurable brand, synthetic persistent store and adapter boundary
 - [x] Public discovery, detail, simulated authentication
 - [x] Customer booking → owner acceptance → staff completion → review
